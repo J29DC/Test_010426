@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boekhouden — OV1 Leerapp</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ec;
+  --surface: #fdfcf8;
+  --border: #d9d3c7;
+  --text: #1a1714;
+  --muted: #6b6560;
+  --accent: #2d6a4f;
+  --accent2: #e76f51;
+  --accent3: #457b9d;
+  --correct: #2d6a4f;
+  --wrong: #c1440e;
+  --tag-a: #e8f4f0; --tag-a-t: #1a5c42;
+  --tag-p: #fef3e2; --tag-p-t: #7a4a00;
+  --tag-k: #fde8e0; --tag-k-t: #8b2500;
+  --tag-o: #e8f0fe; --tag-o-t: #1a3a6b;
+  --wb-green: #4a8c6a;
+  --wb-header: #e8f2ec;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Nunito', sans-serif; min-height: 100vh; }
+
+.header { background: var(--text); color: var(--bg); padding: 1.25rem 2rem; display: flex; align-items: center; gap: 1.5rem; }
+.header-logo { font-family: 'DM Serif Display', serif; font-size: 1.5rem; }
+.header-sub { font-size: 0.75rem; opacity: 0.55; font-family: 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+.header-badge { margin-left: auto; font-family: 'DM Mono', monospace; font-size: 0.7rem; background: var(--accent2); color: #fff; padding: 4px 10px; border-radius: 20px; }
+
+.shell { display: flex; min-height: calc(100vh - 68px); }
+
+.sidebar { width: 200px; background: var(--surface); border-right: 1px solid var(--border); padding: 1.5rem 0; flex-shrink: 0; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; cursor: pointer; font-size: 0.875rem; color: var(--muted); border-left: 3px solid transparent; transition: all 0.15s; }
+.nav-item:hover { color: var(--text); background: var(--bg); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--bg); font-weight: 700; }
+.nav-icon { width: 20px; text-align: center; }
+.nav-divider { height: 1px; background: var(--border); margin: 0.75rem 1.25rem; }
+
+.main { flex: 1; padding: 1.5rem 2rem; overflow-y: auto; max-width: 1000px; }
+.section { display: none; animation: fadeIn 0.2s ease; }
+.section.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.page-title { font-family: 'DM Serif Display', serif; font-size: 1.9rem; margin-bottom: 0.2rem; }
+.page-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.5rem; font-family: 'DM Mono', monospace; }
+
+.prog-wrap { height: 5px; background: var(--border); border-radius: 3px; margin-bottom: 1.5rem; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; }
+
+/* Flashcard */
+.fc-scene { perspective: 1000px; margin-bottom: 1.25rem; }
+.fc-card { width: 100%; min-height: 190px; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,0,.2,1); cursor: pointer; }
+.fc-card.flipped { transform: rotateY(180deg); }
+.fc-face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 12px; padding: 2.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; border: 1px solid var(--border); }
+.fc-front { background: var(--surface); }
+.fc-back { background: var(--text); color: var(--bg); transform: rotateY(180deg); }
+.fc-front .fc-text { font-family: 'DM Serif Display', serif; font-size: 1.35rem; line-height: 1.4; }
+.fc-back .fc-text { font-size: 0.95rem; line-height: 1.7; }
+.fc-hint { font-size: 0.7rem; font-family: 'DM Mono', monospace; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 1rem; opacity: 0.4; }
+.fc-controls { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+.fc-counter { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+.btn { padding: 8px 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; font-family: 'Nunito', sans-serif; font-size: 0.875rem; font-weight: 600; transition: all 0.15s; }
+.btn:hover { background: var(--bg); border-color: var(--text); }
+.btn-accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-accent:hover { background: #235a40; }
+
+/* Quiz */
+.quiz-q { font-family: 'DM Serif Display', serif; font-size: 1.2rem; line-height: 1.5; margin-bottom: 1.25rem; padding: 1.25rem 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt { padding: 11px 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-align: left; cursor: pointer; font-size: 0.9rem; font-family: 'Nunito', sans-serif; color: var(--text); transition: all 0.15s; line-height: 1.5; }
+.quiz-opt:hover:not(:disabled) { border-color: var(--accent); background: var(--tag-a); }
+.quiz-opt.correct { background: var(--tag-a); border-color: var(--correct); color: var(--tag-a-t); font-weight: 700; }
+.quiz-opt.wrong { background: var(--tag-k); border-color: var(--wrong); color: var(--tag-k-t); font-weight: 700; }
+.quiz-opt:disabled { cursor: default; }
+.feedback { margin-top: 1rem; padding: 12px 16px; border-radius: 8px; font-size: 0.875rem; line-height: 1.6; }
+.feedback.ok { background: var(--tag-a); color: var(--tag-a-t); border: 1px solid var(--correct); }
+.feedback.fail { background: var(--tag-k); color: var(--tag-k-t); border: 1px solid var(--wrong); }
+.score-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+.score-num { font-size: 1rem; font-weight: 700; color: var(--text); }
+
+/* =============================================
+   WERKBLAD STIJL — exact zoals in het boek
+   ============================================= */
+.wb-wrap { background: #fff; border: 1px solid #b0c4b8; border-radius: 6px; margin-bottom: 1.5rem; overflow: hidden; font-family: 'Nunito', sans-serif; font-size: 0.85rem; }
+.wb-docnr { background: var(--wb-green); color: #fff; padding: 5px 14px; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.5px; }
+.wb-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.wb-table th { background: var(--wb-header); color: var(--wb-green); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 5px 8px; border: 1px solid #b0c4b8; text-align: center; font-weight: 700; }
+.wb-table th.left { text-align: left; }
+.wb-col-nr   { width: 76px; }
+.wb-col-rek  { width: auto; }
+.wb-col-apko { width: 54px; }
+.wb-col-pm   { width: 44px; }
+.wb-col-dc   { width: 44px; }
+.wb-col-bed  { width: 105px; }
+.wb-table td { border: 1px solid #d0ddd6; padding: 0; vertical-align: middle; }
+.wb-table td.label { padding: 4px 8px; color: var(--wb-green); font-weight: 700; font-size: 0.8rem; background: #f0f8f4; text-align: center; width: 60px; }
+.wb-table td.rek-name { padding: 4px 8px; color: var(--wb-green); font-weight: 600; font-size: 0.82rem; }
+.wb-table td.small { text-align: center; width: 52px; }
+.wb-table td.bedrag { text-align: right; padding: 4px 8px; font-family: 'DM Mono', monospace; font-size: 0.82rem; width: 90px; color: #2c2c2c; }
+.wb-table td.bedrag-header { text-align: center; }
+.wb-input { width: 100%; border: none; outline: none; padding: 5px 8px; font-family: 'Nunito', sans-serif; font-size: 0.82rem; background: transparent; color: var(--text); text-align: center; }
+.wb-input.left { text-align: left; }
+.wb-input.mono { font-family: 'DM Mono', monospace; text-align: right; padding-right: 8px; }
+.wb-input.correct-f { background: #d4edda; color: #155724; }
+.wb-input.wrong-f { background: #f8d7da; color: #721c24; }
+.wb-totaalrow td { background: #f0f8f4; border-top: 2px solid var(--wb-green); }
+.wb-totaalbedrag { font-family: 'DM Mono', monospace; font-size: 0.85rem; text-align: right; padding: 5px 8px; font-weight: 700; color: var(--wb-green); }
+
+/* T-rekeningen */
+.t-section { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
+.t-wrap { border: 1px solid #b0c4b8; border-radius: 6px; overflow: hidden; background: #fff; }
+.t-title { background: var(--wb-header); color: var(--wb-green); font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-bottom: 1px solid #b0c4b8; display: flex; justify-content: space-between; }
+.t-body { display: grid; grid-template-columns: 1fr 1fr; }
+.t-col { padding: 6px 10px; min-height: 52px; }
+.t-col:first-child { border-right: 1px solid #b0c4b8; }
+.t-col-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 4px; }
+.t-entry { font-family: 'DM Mono', monospace; font-size: 0.78rem; display: flex; justify-content: space-between; }
+.t-entry.green { color: var(--wb-green); font-weight: 600; }
+.t-entry.gray { color: var(--muted); }
+
+/* Verrichting vraag */
+.boek-q { border-left: 4px solid var(--accent2); background: #fff9f5; border-radius: 0 8px 8px 0; padding: 0.9rem 1.1rem; margin-bottom: 1rem; font-size: 0.92rem; line-height: 1.6; border-top: 1px solid #f0d8cc; border-bottom: 1px solid #f0d8cc; border-right: 1px solid #f0d8cc; }
+.boek-nr { font-family: 'DM Mono', monospace; font-weight: 700; color: var(--accent2); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; }
+.boek-controls { display: flex; gap: 10px; align-items: center; margin-top: 1rem; flex-wrap: wrap; }
+
+/* Summary */
+.concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.concept-card h3 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; margin-bottom: 0.6rem; }
+.concept-card p, .concept-card ul { font-size: 0.9rem; line-height: 1.8; color: var(--muted); }
+.concept-card ul { padding-left: 1.2rem; }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; font-family: 'DM Mono', monospace; margin-right: 4px; }
+.ta { background: var(--tag-a); color: var(--tag-a-t); }
+.tp { background: var(--tag-p); color: var(--tag-p-t); }
+.tk { background: var(--tag-k); color: var(--tag-k-t); }
+.to { background: var(--tag-o); color: var(--tag-o-t); }
+.mar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 0.75rem; }
+.mar-item { padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); font-size: 0.82rem; line-height: 1.5; }
+.mar-num { font-family: 'DM Mono', monospace; font-weight: 700; color: var(--accent); font-size: 0.88rem; }
+
+/* Grootboek grid */
+.gb-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+.gb-rekening { background: #fff; border: 1px solid #b0c4b8; border-radius: 6px; overflow: hidden; font-size: 0.83rem; min-width: 0; }
+.gb-header { background: var(--wb-header); color: var(--wb-green); font-weight: 700; font-size: 0.78rem; padding: 5px 10px; border-bottom: 1px solid #b0c4b8; display: flex; justify-content: space-between; align-items: center; }
+.gb-cols { display: grid; grid-template-columns: 1fr 1fr; min-height: 80px; }
+.gb-side { padding: 6px 8px; min-width: 0; overflow: hidden; }
+.gb-side:first-child { border-right: 1px solid #b0c4b8; }
+.gb-side-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin-bottom: 5px; font-family: 'DM Mono', monospace; }
+.gb-row { display: flex; gap: 4px; margin-bottom: 4px; align-items: center; min-width: 0; }
+.gb-ref-fixed { width: 36px; flex-shrink: 0; font-size: 0.75rem; font-family: 'DM Mono', monospace; color: var(--muted); text-align: center; padding: 3px 0; }
+.gb-amt-input { flex: 1; min-width: 0; padding: 3px 4px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.78rem; font-family: 'DM Mono', monospace; background: var(--bg); color: var(--text); text-align: right; width: 100%; }
+.gb-amt-fixed { flex: 1; min-width: 0; font-size: 0.78rem; font-family: 'DM Mono', monospace; color: var(--wb-green); font-weight: 600; text-align: right; padding: 3px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb-totaal-row { border-top: 1.5px solid var(--wb-green); margin-top: 4px; padding-top: 4px; display: flex; gap: 4px; }
+.gb-totaal-amt { flex: 1; font-size: 0.82rem; font-family: 'DM Mono', monospace; font-weight: 700; color: var(--wb-green); text-align: right; padding: 3px 0; }
+.gb-input.correct-f { background: #d4edda !important; border-color: var(--correct) !important; color: #155724 !important; }
+.gb-input.wrong-f   { background: #f8d7da !important; border-color: var(--wrong) !important;   color: #721c24 !important; }
+.gb-hint { font-size: 0.75rem; color: var(--muted); background: var(--wb-header); padding: 8px 12px; border-radius: 6px; margin-bottom: 1rem; line-height: 1.6; }
+@media (max-width: 700px) { .gb-grid { grid-template-columns: 1fr; } }
+.gb-intro { font-size: 0.9rem; color: var(--text); background: #fff9f5; border-left: 4px solid var(--accent2); border-radius: 0 8px 8px 0; padding: 0.9rem 1.1rem; margin-bottom: 1.25rem; line-height: 1.6; border-top: 1px solid #f0d8cc; border-bottom: 1px solid #f0d8cc; border-right: 1px solid #f0d8cc; }
+.gb-section-title { font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--wb-green); margin: 1.25rem 0 0.75rem; }
+
+/* Resultatenrekening tabel */
+.rr-wrap { background: #fff; border: 1px solid #b0c4b8; border-radius: 6px; overflow: hidden; margin-bottom: 1.5rem; }
+.rr-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rr-table th { background: var(--wb-header); color: var(--wb-green); font-size: 0.78rem; padding: 7px 14px; border: 1px solid #b0c4b8; font-weight: 700; }
+.rr-table th:first-child { text-align: left; }
+.rr-table th:last-child  { text-align: right; width: 145px; white-space: nowrap; }
+.rr-table td { border: 1px solid #d0ddd6; padding: 0; vertical-align: middle; }
+.rr-table td.num { font-family: 'DM Mono', monospace; font-size: 0.88rem; text-align: right; padding: 5px 14px; color: #2c2c2c; white-space: nowrap; width: 145px; }
+.rr-table td.num.bold { font-weight: 700; color: var(--wb-green); }
+.rr-table tr.hoofding td { background: #f0f8f4; }
+.rr-table tr.subtotaal td { background: #e8f5ee; border-top: 2px solid var(--wb-green); }
+.rr-table tr.totaal td { background: #d0ecdc; border-top: 2.5px double var(--wb-green); }
+.rr-table tr.separator td { height: 8px; background: #f9f9f7; border: none; }
+.rr-term-input { width: 100%; border: none; outline: none; padding: 6px 14px; font-family: 'Nunito', sans-serif; font-size: 0.9rem; background: transparent; color: var(--text); }
+.rr-term-input.correct-f { background: #d4edda; color: #155724; font-weight: 700; }
+.rr-term-input.wrong-f   { background: #f8d7da; color: #721c24; }
+.rr-term-input[readonly] { color: #444; background: transparent; cursor: default; font-style: italic; }
+.rr-indent  { padding-left: 28px !important; }
+.rr-indent2 { padding-left: 48px !important; }
+.rr-hint-box { background: var(--wb-header); border: 1px solid #b0c4b8; border-radius: 6px; padding: 10px 14px; margin-bottom: 1.25rem; font-size: 0.83rem; line-height: 1.8; }
+.rr-hint-box strong { color: var(--wb-green); }
+.term-bank { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+.term-chip { padding: 5px 12px; border: 1px solid #b0c4b8; border-radius: 20px; font-size: 0.82rem; background: #fff; color: var(--text); cursor: default; user-select: none; }
+.term-chip.used { opacity: 0.35; text-decoration: line-through; }
+.rr-legend { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.5rem; }
+
+/* Balansrekening oefening */
+.bal-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:1.25rem; }
+.bal-tab { padding:7px 16px; border:1px solid var(--border); border-radius:20px; background:var(--surface); color:var(--muted); cursor:pointer; font-size:0.82rem; font-family:'Nunito',sans-serif; font-weight:600; transition:all 0.15s; }
+.bal-tab:hover { background:var(--bg); color:var(--text); }
+.bal-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+/* Balance sheet table */
+.bal-table-wrap { background:#fff; border:1px solid #b0c4b8; border-radius:6px; overflow:hidden; margin-bottom:1rem; }
+.bal-table { width:100%; border-collapse:collapse; table-layout:fixed; font-size:0.88rem; }
+.bal-table th { background:var(--wb-header); color:var(--wb-green); font-size:0.72rem; text-transform:uppercase; letter-spacing:0.5px; padding:6px 10px; border:1px solid #b0c4b8; font-weight:700; }
+.bal-table td { border:1px solid #d0ddd6; padding:0; vertical-align:middle; }
+.bal-table td.blabel { padding:5px 12px; font-size:0.88rem; }
+.bal-table td.blabel.bold { font-weight:700; }
+.bal-table td.blabel.ind1 { padding-left:24px; }
+.bal-table td.blabel.ind2 { padding-left:40px; font-style:italic; }
+.bal-table td.bnum { font-family:'DM Mono',monospace; text-align:right; padding:5px 12px; font-size:0.88rem; width:120px; white-space:nowrap; }
+.bal-table td.bnum.bold { font-weight:700; color:var(--wb-green); }
+.bal-table tr.btotaal td { background:#d0ecdc; border-top:2.5px double var(--wb-green); }
+.bal-table tr.bsubtotaal td { background:#e8f5ee; border-top:1.5px solid var(--wb-green); }
+.bal-table tr.bsep td { height:6px; background:#f9f9f7; border:none; }
+.bal-input { width:100%; border:none; outline:none; padding:5px 12px; font-family:'DM Mono',monospace; font-size:0.88rem; background:transparent; color:var(--text); text-align:right; }
+.bal-input.bold { font-weight:700; color:var(--wb-green); }
+.bal-input.correct-f { background:#d4edda; color:#155724; font-weight:700; }
+.bal-input.wrong-f   { background:#f8d7da; color:#721c24; }
+.bal-input[readonly]  { color:#2c2c2c; background:transparent; cursor:default; }
+@media (max-width: 600px) {
+  .sidebar { display: none; }
+  .main { padding: 1rem; }
+  .t-section { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <div class="header-logo">Boekhouden OV1</div>
+    <div class="header-sub">Hoe werkt het systeem van dubbel boekhouden?</div>
+  </div>
+  <div class="header-badge">MDI · Thema 4</div>
+</div>
+
+<div class="shell">
+  <nav class="sidebar">
+    <div class="nav-item active" onclick="show('flash',this)"><span class="nav-icon">🃏</span> Flashcards</div>
+    <div class="nav-item" onclick="show('quiz',this)"><span class="nav-icon">❓</span> Quiz</div>
+    <div class="nav-item" onclick="show('boek',this)"><span class="nav-icon">📒</span> Boekingen</div>
+    <div class="nav-item" onclick="show('groot',this)"><span class="nav-icon">📖</span> Grootboek</div>
+    <div class="nav-item" onclick="show('resrek',this)"><span class="nav-icon">📊</span> Resultatenrek.</div>
+    <div class="nav-item" onclick="show('balans',this)"><span class="nav-icon">⚖️</span> Balansrekening</div>
+    <div class="nav-divider"></div>
+    <div class="nav-item" onclick="show('sum',this)"><span class="nav-icon">📋</span> Samenvatting</div>
+    <div class="nav-item" onclick="show('mar',this)"><span class="nav-icon">🗂️</span> MAR-klassen</div>
+  </nav>
+
+  <main class="main">
+
+    <!-- FLASHCARDS -->
+    <div id="flash" class="section active">
+      <div class="page-title">Flashcards</div>
+      <div class="page-sub">Klik op de kaart om het antwoord te zien</div>
+      <div class="prog-wrap"><div class="prog-fill" id="fc-prog" style="width:0%"></div></div>
+      <div class="fc-scene">
+        <div class="fc-card" id="fc-card" onclick="flipCard()">
+          <div class="fc-face fc-front">
+            <div class="fc-hint">Begrip — klik om te draaien</div>
+            <div class="fc-text" id="fc-front-txt"></div>
+          </div>
+          <div class="fc-face fc-back">
+            <div class="fc-hint">Definitie</div>
+            <div class="fc-text" id="fc-back-txt"></div>
+          </div>
+        </div>
+      </div>
+      <div class="fc-controls">
+        <button class="btn" onclick="prevCard()">← Vorige</button>
+        <span class="fc-counter" id="fc-counter"></span>
+        <button class="btn btn-accent" onclick="nextCard()">Volgende →</button>
+      </div>
+    </div>
+
+    <!-- QUIZ -->
+    <div id="quiz" class="section">
+      <div class="page-title">Quiz</div>
+      <div class="page-sub">Test je kennis met meerkeuzevragen</div>
+      <div class="score-bar">Score: <span class="score-num" id="q-score">0</span> / <span id="q-total">0</span></div>
+      <div class="prog-wrap"><div class="prog-fill" id="q-prog" style="width:0%"></div></div>
+      <div class="quiz-q" id="q-text"></div>
+      <div class="quiz-opts" id="q-opts"></div>
+      <div id="q-feedback"></div>
+      <div style="margin-top:1rem;display:none" id="q-next">
+        <button class="btn btn-accent" onclick="nextQuiz()">Volgende vraag →</button>
+      </div>
+    </div>
+
+    <!-- BOEKINGEN -->
+    <div id="boek" class="section">
+      <div class="page-title">Boekingen oefenen</div>
+      <div class="page-sub">Vul het redeneerschema en de T-rekeningen in zoals op het examen</div>
+      <div id="boek-container"></div>
+    </div>
+
+    <!-- GROOTBOEK -->
+    <div id="groot" class="section">
+      <div class="page-title">Grootboek</div>
+      <div class="page-sub">Vul de T-rekeningen in met beginbedrag en verrichtingen</div>
+      <div id="groot-container"></div>
+    </div>
+
+    <!-- RESULTATENREKENING → nu: Beginbalans invuloefening -->
+    <div id="resrek" class="section">
+      <div class="page-title">Beginbalans</div>
+      <div class="page-sub">Vul de ontbrekende boekhoudkundige termen in op de juiste plaats</div>
+      <div id="resrek-container"></div>
+    </div>
+
+    <!-- BALANSREKENING OEFENING -->
+    <div id="balans" class="section">
+      <div class="page-title">Balansrekening</div>
+      <div class="page-sub">Volledige oefening: balans → redeneerschema's → grootboek → nieuwe balans</div>
+
+      <!-- Stap-tabs -->
+      <div class="bal-tabs">
+        <button class="bal-tab active" onclick="balTab(0,this)">a. Beginbalans</button>
+        <button class="bal-tab" onclick="balTab(1,this)">b. Redeneerschema's</button>
+        <button class="bal-tab" onclick="balTab(2,this)">c. Grootboek</button>
+        <button class="bal-tab" onclick="balTab(3,this)">d. Nieuwe balans</button>
+      </div>
+
+      <!-- a: Beginbalans -->
+      <div class="bal-step" id="bstep-0">
+        <div class="boek-q" style="margin-bottom:1rem">
+          <div class="boek-nr">Opdracht a</div>
+          Bereken het totaal van de actief- en passiefzijde. Vul de ontbrekende subtotalen en het eindtotaal in.
+        </div>
+        <div id="bal-a-container"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem">
+          <button class="btn btn-accent" onclick="checkBalA()">Controleer</button>
+          <button class="btn" onclick="showBalA()">Toon antwoord</button>
+        </div>
+        <div id="bal-a-feedback" style="margin-top:1rem"></div>
+      </div>
+
+      <!-- b: Redeneerschema's -->
+      <div class="bal-step" id="bstep-1" style="display:none">
+        <div class="boek-q" style="margin-bottom:1rem">
+          <div class="boek-nr">Opdracht b &amp; c</div>
+          Boek de volgende verrichtingen via het redeneerschema. We houden nog geen rekening met btw.
+        </div>
+        <div id="bal-b-container"></div>
+      </div>
+
+      <!-- c: Grootboek -->
+      <div class="bal-step" id="bstep-2" style="display:none">
+        <div class="boek-q" style="margin-bottom:1rem">
+          <div class="boek-nr">Opdracht b (vervolg)</div>
+          Open de rekeningen op basis van de beginbalans en boek de drie verrichtingen in het grootboek.
+        </div>
+        <div id="bal-c-container"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem">
+          <button class="btn btn-accent" onclick="checkBalC()">Controleer</button>
+          <button class="btn" onclick="showBalC()">Toon antwoord</button>
+        </div>
+        <div id="bal-c-feedback" style="margin-top:1rem"></div>
+      </div>
+
+      <!-- d: Nieuwe balans -->
+      <div class="bal-step" id="bstep-3" style="display:none">
+        <div class="boek-q" style="margin-bottom:1rem">
+          <div class="boek-nr">Opdracht d</div>
+          Sluit de rekeningen af en maak de nieuwe balans op 20..-01-30.
+        </div>
+        <div id="bal-d-container"></div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:1rem">
+          <button class="btn btn-accent" onclick="checkBalD()">Controleer</button>
+          <button class="btn" onclick="showBalD()">Toon antwoord</button>
+        </div>
+        <div id="bal-d-feedback" style="margin-top:1rem"></div>
+      </div>
+    </div>
+
+    <!-- SAMENVATTING -->
+    <div id="sum" class="section">
+      <div class="page-title">Samenvatting</div>
+      <div class="page-sub">Kernconcepten in één oogopslag</div>
+      <div class="concept-card">
+        <h3>De balans</h3>
+        <p>Een <strong>momentopname</strong> van het vermogen.<br>
+        <strong>Activazijde (links)</strong> = werkmiddelen: Vaste activa + Vlottende activa.<br>
+        <strong>Passivazijde (rechts)</strong> = financieringsbronnen: Eigen vermogen + Schulden.<br>
+        Totaal actief = Totaal passief (altijd in evenwicht).</p>
+      </div>
+      <div class="concept-card">
+        <h3>Regels voor T-rekeningen</h3>
+        <p>
+          <span class="tag ta">A</span> Beginbedrag + vermeerdering op <strong>Debet</strong> · vermindering op Credit<br>
+          <span class="tag tp">P</span> Beginbedrag + vermeerdering op <strong>Credit</strong> · vermindering op Debet<br>
+          <span class="tag tk">K</span> Vermeerdering op <strong>Debet</strong> · vermindering op Credit<br>
+          <span class="tag to">O</span> Vermeerdering op <strong>Credit</strong> · vermindering op Debet
+        </p>
+      </div>
+      <div class="concept-card">
+        <h3>De resultatenrekening</h3>
+        <ul>
+          <li><strong>Bedrijfsopbrengsten</strong> − Bedrijfskosten = <strong>Bedrijfsresultaat</strong></li>
+          <li>Bedrijfsresultaat + Financiële opbrengsten − Financiële kosten = <strong>Resultaat van het boekjaar</strong></li>
+          <li>Resultaat → opgenomen in balans als <em>Overgedragen winst/verlies</em></li>
+        </ul>
+      </div>
+      <div class="concept-card">
+        <h3>Kapitaalvennootschappen vs kapitaalloze</h3>
+        <p><strong>NV</strong> → (start)kapitaal → rek. <code>10000</code><br>
+        <strong>BV / CV</strong> → inbreng → rek. <code>11000</code></p>
+      </div>
+      <div class="concept-card">
+        <h3>Rangschikking op de balans</h3>
+        <p><strong>Actief:</strong> minst liquide bovenaan (vaste activa) → meest liquide onderaan (kas).<br>
+        <strong>Passief:</strong> minst opeisbaar bovenaan → meest opeisbaar onderaan.</p>
+      </div>
+    </div>
+
+    <!-- MAR -->
+    <div id="mar" class="section">
+      <div class="page-title">MAR-klassen</div>
+      <div class="page-sub">Minimum Algemeen Rekeningstelsel</div>
+      <div class="mar-grid">
+        <div class="mar-item"><div class="mar-num">Klasse 1</div>Eigen vermogen, voorzieningen, schulden &gt; 1 jaar</div>
+        <div class="mar-item"><div class="mar-num">Klasse 2</div>Vaste activa &amp; vorderingen &gt; 1 jaar</div>
+        <div class="mar-item"><div class="mar-num">Klasse 3</div>Voorraden</div>
+        <div class="mar-item"><div class="mar-num">Klasse 4</div>Vorderingen &amp; schulden ≤ 1 jaar</div>
+        <div class="mar-item"><div class="mar-num">Klasse 5</div>Geldbeleggingen &amp; liquide middelen</div>
+        <div class="mar-item"><div class="mar-num">Klasse 6</div>Kosten</div>
+        <div class="mar-item"><div class="mar-num">Klasse 7</div>Opbrengsten</div>
+      </div>
+      <div style="margin-top:1.5rem">
+        <div class="concept-card">
+          <h3>Veelgebruikte rekeningnummers</h3>
+          <ul>
+            <li><code>11000</code> Inbreng &nbsp;·&nbsp; <code>14000</code> Overgedragen winst/verlies</li>
+            <li><code>17300</code> Schulden aan kredietinstellingen</li>
+            <li><code>22100</code> Gebouwen &nbsp;·&nbsp; <code>23100</code> Machines &nbsp;·&nbsp; <code>24000</code> Meubilair &nbsp;·&nbsp; <code>24100</code> Rollend materieel</li>
+            <li><code>34000</code> Voorraad handelsgoederen</li>
+            <li><code>40000</code> Handelsdebiteuren &nbsp;·&nbsp; <code>44000</code> Leveranciers</li>
+            <li><code>55000</code> Bank &nbsp;·&nbsp; <code>57000</code> Kas</li>
+            <li><code>61000</code> Huur en huurlasten &nbsp;·&nbsp; <code>61610</code> Postzegels en portkosten</li>
+            <li><code>70000</code> Omzet (verkoop handelsgoederen)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ── FLASHCARDS ── */
+const cards=[
+  {f:"Wat is de balans?",b:"Een momentopname van het vermogen: links de werkmiddelen (activa), rechts de financieringsbronnen (passiva). Totaal actief = Totaal passief."},
+  {f:"Wat zijn vaste activa?",b:"Bezittingen die langer dan 1 jaar in de onderneming blijven: gebouwen, machines, meubilair, rollend materieel."},
+  {f:"Wat zijn vlottende activa?",b:"Voorraden, handelsdebiteuren (vorderingen) en liquide middelen (bank, kas)."},
+  {f:"Wat is eigen vermogen?",b:"De inbreng van de eigenaar(s) + overgedragen winst/verlies. Bij NV: (start)kapitaal. Bij BV/CV: inbreng."},
+  {f:"Hoe staat een actiefrekening in het grootboek?",b:"Beginbedrag op Debet. Vermeerdering → Debet (D). Vermindering → Credit (C)."},
+  {f:"Hoe staat een passiefrekening in het grootboek?",b:"Beginbedrag op Credit. Vermeerdering → Credit (C). Vermindering → Debet (D)."},
+  {f:"Hoe boek je een kostenrekening?",b:"Vermeerdering → Debet (D). Vermindering → Credit (C). Klasse 6 van de MAR."},
+  {f:"Hoe boek je een opbrengstenrekening?",b:"Vermeerdering → Credit (C). Vermindering → Debet (D). Klasse 7 van de MAR."},
+  {f:"Wat is het bedrijfsresultaat?",b:"Bedrijfsopbrengsten − Bedrijfskosten. Positief = bedrijfswinst, negatief = bedrijfsverlies."},
+  {f:"Hoe bereken je het resultaat van het boekjaar?",b:"Bedrijfsresultaat + Financiële opbrengsten − Financiële kosten."},
+  {f:"Wat zijn financiële opbrengsten?",b:"Opbrengsten uit het verhandelen van geld, bv. betalingskorting van leveranciers."},
+  {f:"Wat zijn financiële kosten?",b:"Kosten uit het verhandelen van geld: betalingskortingen aan klanten of te betalen interest."},
+  {f:"Waar staat het resultaat in de balans?",b:"Als 'Overgedragen winst/verlies (+/-)' in het eigen vermogen (passivazijde)."},
+  {f:"Klasse 4 in de MAR?",b:"Vorderingen en schulden op ten hoogste één jaar (bv. handelsdebiteuren 40000, leveranciers 44000)."},
+  {f:"Klasse 5 in de MAR?",b:"Geldbeleggingen en liquide middelen (bv. bank 55000, kas 57000)."},
+  {f:"Verschil NV en BV/CV?",b:"NV = kapitaalvennootschap → (start)kapitaal (rek. 10000). BV/CV = kapitaalloze vennootschap → inbreng (rek. 11000)."},
+  {f:"Hoe zijn activa gerangschikt op de balans?",b:"Volgens liquiditeit: minst vlot omzetbaar bovenaan (vaste activa), snelst omzetbaar onderaan (kas)."},
+  {f:"Hoe zijn passiva gerangschikt op de balans?",b:"Volgens stijgende opeisbaarheid: hoe sneller terugbetaalbaar, hoe lager op de balans."},
+  {f:"Wat is dubbel boekhouden?",b:"Elke verrichting wordt op minstens twee rekeningen geboekt: één debet en één credit. Debet-totaal = Credit-totaal."},
+  {f:"Wat is het grootboek?",b:"Een verzameling van alle T-rekeningen. Verrichtingen worden per rekening bijgehouden."},
+];
+let fcIdx=0;
+function renderCard(){
+  document.getElementById('fc-front-txt').textContent=cards[fcIdx].f;
+  document.getElementById('fc-back-txt').textContent=cards[fcIdx].b;
+  document.getElementById('fc-card').classList.remove('flipped');
+  document.getElementById('fc-counter').textContent=(fcIdx+1)+' / '+cards.length;
+  document.getElementById('fc-prog').style.width=((fcIdx+1)/cards.length*100).toFixed(0)+'%';
+}
+function flipCard(){document.getElementById('fc-card').classList.toggle('flipped');}
+function nextCard(){fcIdx=(fcIdx+1)%cards.length;renderCard();}
+function prevCard(){fcIdx=(fcIdx-1+cards.length)%cards.length;renderCard();}
+renderCard();
+
+/* ── QUIZ ── */
+const quizzes=[
+  {q:"Een klant betaalt zijn factuur via de bank. Wat gebeurt er met 'Handelsdebiteuren'?",opts:["Debet — vermeerdering","Credit — vermindering","Debet — vermindering","Credit — vermeerdering"],c:1,e:"Handelsdebiteuren is een actiefrekening. De vordering daalt (vermindering) → Credit."},
+  {q:"Je koopt een machine op krediet. Welk soort rekening is 'Machines'?",opts:["Passiefrekening","Kostenrekening","Actiefrekening","Opbrengstenrekening"],c:2,e:"Machines zijn vaste activa = actiefrekening (klasse 2 MAR)."},
+  {q:"Huur betalen via kas. Hoe boek je de huurkostenrekening?",opts:["Credit — kosten nemen toe","Debet — kosten nemen toe","Credit — kas daalt","Debet — kas stijgt"],c:1,e:"Kostenrekeningen worden bij vermeerdering gedebiteerd."},
+  {q:"Wat is de formule voor het resultaat van het boekjaar?",opts:["Bedrijfsopbrengsten − Bedrijfskosten","Bedrijfsresultaat + Fin. opbrengsten − Fin. kosten","Omzet − Aankopen","Eigen vermogen − Schulden"],c:1,e:"Resultaat boekjaar = Bedrijfsresultaat + Financiële opbrengsten − Financiële kosten."},
+  {q:"Een leverancier geeft een betalingskorting. Dit is een...",opts:["Financiële kost","Bedrijfsopbrengst","Financiële opbrengst","Bedrijfskost"],c:2,e:"Betalingskorting van leveranciers = financiële opbrengst (verhandelen van geld)."},
+  {q:"Klasse 6 in de MAR bevat...",opts:["Voorraden","Kosten","Opbrengsten","Liquide middelen"],c:1,e:"Klasse 6 = Kosten. Klasse 7 = Opbrengsten."},
+  {q:"Bij een BV gebruikt men rekening...",opts:["10000 Kapitaal","11000 Inbreng","14000 Overgedragen winst","17300 Schulden"],c:1,e:"Een BV is kapitaalloze vennootschap → rekening 11000 Inbreng."},
+  {q:"Wat staat bovenaan de activazijde van de balans?",opts:["Kas — meest liquide","Vaste activa — minst liquide","Voorraden","Handelsdebiteuren"],c:1,e:"Minst snel omzetbaar staat bovenaan = vaste activa."},
+  {q:"Bedrijfsresultaat €92.567, fin. opbrengsten €1.252, fin. kosten €3.302. Resultaat boekjaar?",opts:["€90.517","€91.517","€93.567","€88.517"],c:0,e:"92.567 + 1.252 − 3.302 = €90.517"},
+  {q:"Een passiefrekening wordt bij een vermindering...",opts:["Gedebiteerd (D)","Gecrediteerd (C)","Niet geboekt","Op beginbalans gezet"],c:0,e:"Passiefrekening: vermeerdering → Credit, vermindering → Debet."},
+  {q:"Waar vind je 'Leveranciers' in de MAR?",opts:["Klasse 2","Klasse 3","Klasse 4","Klasse 5"],c:2,e:"Leveranciers (44000) = schulden ≤ 1 jaar = klasse 4."},
+  {q:"Wat is het rekeningnummer van de bank?",opts:["44000","55000","57000","40000"],c:1,e:"Bank = 55000 (klasse 5: liquide middelen). Kas = 57000."},
+];
+const shuffled=[...quizzes].sort(()=>Math.random()-0.5);
+let qIdx=0,score=0,answered=false;
+function renderQuiz(){
+  answered=false;
+  document.getElementById('q-feedback').innerHTML='';
+  document.getElementById('q-next').style.display='none';
+  const item=shuffled[qIdx%shuffled.length];
+  document.getElementById('q-text').textContent=item.q;
+  document.getElementById('q-score').textContent=score;
+  document.getElementById('q-total').textContent=qIdx;
+  document.getElementById('q-prog').style.width=(qIdx/shuffled.length*100).toFixed(0)+'%';
+  const opts=document.getElementById('q-opts');
+  opts.innerHTML='';
+  item.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='quiz-opt';b.textContent=o;
+    b.onclick=()=>answerQuiz(i,item.c,item.e);
+    opts.appendChild(b);
+  });
+}
+function answerQuiz(i,c,e){
+  if(answered)return;answered=true;
+  document.querySelectorAll('.quiz-opt').forEach(b=>b.disabled=true);
+  document.querySelectorAll('.quiz-opt')[c].classList.add('correct');
+  if(i!==c)document.querySelectorAll('.quiz-opt')[i].classList.add('wrong');
+  if(i===c)score++;
+  const fb=document.getElementById('q-feedback');
+  fb.className='feedback '+(i===c?'ok':'fail');
+  fb.textContent=(i===c?'✓ Correct! ':'✗ Fout. ')+e;
+  document.getElementById('q-next').style.display='block';
+}
+function nextQuiz(){qIdx++;renderQuiz();}
+renderQuiz();
+
+/* ── BOEKINGEN (werkblad-stijl) ── */
+const boekingen=[
+  {
+    docnr:"RU/14",
+    q:"Een klant betaalt VF/12 van 1 251,00 euro via de zichtrekening.",
+    accs:[
+      {nr:"55000",name:"Bank",type:"A",sign:"+",dc:"D",bedrag:"1 251,00"},
+      {nr:"40000",name:"Handelsdebiteuren",type:"A",sign:"-",dc:"C",bedrag:"1 251,00"},
+    ],
+    totaal:"1 251,00",
+    trekeningen:[
+      {nr:"55000",name:"Bank",bb:"45 750,00",entries_d:[{ref:"(1)",amt:"1 251,00"}],entries_c:[]},
+      {nr:"40000",name:"Handelsdebiteuren",bb_c:"37 225,00",entries_d:[],entries_c:[{ref:"(1)",amt:"1 251,00"}]},
+    ]
+  },
+  {
+    docnr:"AF/125",
+    q:"Er wordt voor 755,00 euro een tweedehands machine gekocht, die pas binnen één maand moet worden betaald.",
+    accs:[
+      {nr:"23100",name:"Machines",type:"A",sign:"+",dc:"D",bedrag:"755,00"},
+      {nr:"44000",name:"Leveranciers",type:"P",sign:"+",dc:"C",bedrag:"755,00"},
+    ],
+    totaal:"755,00",
+    trekeningen:[
+      {nr:"23100",name:"Machines",bb:"32 500,00",entries_d:[{ref:"(2)",amt:"755,00"}],entries_c:[]},
+      {nr:"44000",name:"Leveranciers",bb_c:"57 147,00",entries_d:[],entries_c:[{ref:"(2)",amt:"755,00"}]},
+    ]
+  },
+  {
+    docnr:"KD/06",
+    q:"Je betaalt VF/14 contant aan de leverancier voor 1 244,00 euro.",
+    accs:[
+      {nr:"44000",name:"Leveranciers",type:"P",sign:"-",dc:"D",bedrag:"1 244,00"},
+      {nr:"57000",name:"Kas",type:"A",sign:"-",dc:"C",bedrag:"1 244,00"},
+    ],
+    totaal:"1 244,00",
+    trekeningen:[
+      {nr:"44000",name:"Leveranciers",bb_c:"57 147,00",entries_d:[{ref:"(3)",amt:"1 244,00"}],entries_c:[]},
+      {nr:"57000",name:"Kas",bb:"4 250,00",entries_d:[],entries_c:[{ref:"(3)",amt:"1 244,00"}]},
+    ]
+  },
+  {
+    docnr:"KD/07",
+    q:"Aankoop van postzegels die worden betaald via de kas voor 107,00 euro.",
+    accs:[
+      {nr:"61610",name:"Postzegels en portkosten",type:"K",sign:"+",dc:"D",bedrag:"107,00"},
+      {nr:"57000",name:"Kas",type:"A",sign:"-",dc:"C",bedrag:"107,00"},
+    ],
+    totaal:"107,00",
+    trekeningen:[
+      {nr:"61610",name:"Postzegels en portkosten",entries_d:[{ref:"(1)",amt:"107,00"}],entries_c:[]},
+      {nr:"57000",name:"Kas",bb:"4 250,00",entries_d:[],entries_c:[{ref:"(1)",amt:"107,00"}]},
+    ]
+  },
+  {
+    docnr:"KD/08",
+    q:"Huur van een extra magazijn voor een bedrag van 1 250,00 euro. De factuur volgt later.",
+    accs:[
+      {nr:"61000",name:"Huur en huurlasten",type:"K",sign:"+",dc:"D",bedrag:"1 250,00"},
+      {nr:"44000",name:"Leveranciers",type:"P",sign:"+",dc:"C",bedrag:"1 250,00"},
+    ],
+    totaal:"1 250,00",
+    trekeningen:[
+      {nr:"61000",name:"Huur en huurlasten",entries_d:[{ref:"(2)",amt:"1 250,00"}],entries_c:[]},
+      {nr:"44000",name:"Leveranciers",bb_c:"57 147,00",entries_d:[],entries_c:[{ref:"(2)",amt:"1 250,00"}]},
+    ]
+  },
+  {
+    docnr:"VF/15",
+    q:"Verkoop van handelsgoederen voor 2 500,00 euro. De klant betaalt later.",
+    accs:[
+      {nr:"40000",name:"Handelsdebiteuren",type:"A",sign:"+",dc:"D",bedrag:"2 500,00"},
+      {nr:"70000",name:"Omzet",type:"O",sign:"+",dc:"C",bedrag:"2 500,00"},
+    ],
+    totaal:"2 500,00",
+    trekeningen:[
+      {nr:"40000",name:"Handelsdebiteuren",bb:"37 225,00",entries_d:[{ref:"(1)",amt:"2 500,00"}],entries_c:[]},
+      {nr:"70000",name:"Omzet",entries_d:[],entries_c:[{ref:"(1)",amt:"2 500,00"}]},
+    ]
+  },
+];
+
+let bIdx=0;
+function renderBoek(){
+  const container=document.getElementById('boek-container');
+  const b=boekingen[bIdx%boekingen.length];
+  let html=`<div class="boek-q"><div class="boek-nr">Verrichting ${bIdx%boekingen.length+1} / ${boekingen.length}</div>${b.q}</div>`;
+
+  // Redeneerschema tabel
+  html+=`<div class="wb-wrap">
+    <div class="wb-docnr">${b.docnr}</div>
+    <table class="wb-table">
+      <colgroup>
+        <col class="wb-col-nr"><col class="wb-col-rek"><col class="wb-col-apko">
+        <col class="wb-col-pm"><col class="wb-col-dc"><col class="wb-col-bed"><col class="wb-col-bed">
+      </colgroup>
+      <thead>
+        <tr>
+          <th class="left">Rek.nr.</th>
+          <th class="left">Rek.</th>
+          <th>A/P/K/O</th>
+          <th>+/−</th>
+          <th>D/C</th>
+          <th colspan="2" class="bedrag-header">Bedrag in EUR</th>
+        </tr>
+        <tr>
+          <th></th><th></th><th></th><th></th><th></th>
+          <th>D</th>
+          <th>C</th>
+        </tr>
+      </thead>
+      <tbody>`;
+
+  b.accs.forEach((a,i)=>{
+    html+=`<tr>
+      <td><input class="wb-input mono left" id="b-nr-${i}" placeholder=""></td>
+      <td><input class="wb-input left" id="b-name-${i}" placeholder=""></td>
+      <td><input class="wb-input" id="b-type-${i}" placeholder=""></td>
+      <td><input class="wb-input" id="b-sign-${i}" placeholder=""></td>
+      <td><input class="wb-input" id="b-dc-${i}" placeholder=""></td>
+      <td><input class="wb-input mono" id="b-damt-${i}" placeholder=""></td>
+      <td><input class="wb-input mono" id="b-camt-${i}" placeholder=""></td>
+    </tr>`;
+  });
+
+  html+=`<tr class="wb-totaalrow">
+    <td colspan="5" style="padding:5px 8px;font-size:0.75rem;color:var(--wb-green);font-weight:700;text-align:right">TOTAAL</td>
+    <td class="wb-totaalbedrag">${b.totaal}</td>
+    <td class="wb-totaalbedrag">${b.totaal}</td>
+  </tr></tbody></table></div>`;
+
+  // T-rekeningen
+  html+=`<div class="t-section">`;
+  b.trekeningen.forEach(t=>{
+    const bb_d=t.bb||'';
+    const bb_c=t.bb_c||'';
+    const d_entries=[...(bb_d?[{ref:'(BB)',amt:bb_d,cls:'gray'}]:[]),...(t.entries_d||[]).map(e=>({...e,cls:'green'}))];
+    const c_entries=[...(bb_c?[{ref:'(BB)',amt:bb_c,cls:'gray'}]:[]),...(t.entries_c||[]).map(e=>({...e,cls:'green'}))];
+    html+=`<div class="t-wrap">
+      <div class="t-title"><span>D &nbsp; ${t.nr} ${t.name}</span><span>C</span></div>
+      <div class="t-body">
+        <div class="t-col">
+          <div class="t-col-label">Debet</div>
+          ${d_entries.map(e=>`<div class="t-entry ${e.cls}"><span>${e.ref}</span><span>${e.amt}</span></div>`).join('')}
+        </div>
+        <div class="t-col">
+          <div class="t-col-label">Credit</div>
+          ${c_entries.map(e=>`<div class="t-entry ${e.cls}"><span>${e.ref}</span><span>${e.amt}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+
+  html+=`<div class="boek-controls">
+    <button class="btn btn-accent" onclick="checkBoek()">Controleer</button>
+    <button class="btn" id="b-show" onclick="showAnswer()">Toon antwoord</button>
+    <button class="btn" onclick="nextBoek()">Volgende →</button>
+  </div>
+  <div id="b-feedback" style="margin-top:1rem"></div>`;
+
+  container.innerHTML=html;
+}
+
+function normBedrag(v){ return v.trim().replace(/\s/g,'').replace(',','.');  }
+function checkBoek(){
+  const b=boekingen[bIdx%boekingen.length];
+  let allOk=true;
+  b.accs.forEach((a,i)=>{
+    // expected bedrag per kolom
+    const expD = a.dc==='D' ? normBedrag(a.bedrag) : '';
+    const expC = a.dc==='C' ? normBedrag(a.bedrag) : '';
+    const fields=[
+      {id:`b-nr-${i}`,   exp:a.nr.trim(),            norm:v=>v.trim()},
+      {id:`b-type-${i}`, exp:a.type.toUpperCase(),   norm:v=>v.trim().toUpperCase()},
+      {id:`b-sign-${i}`, exp:a.sign,                 norm:v=>v.trim().replace('−','-').replace('–','-')},
+      {id:`b-dc-${i}`,   exp:a.dc.toUpperCase(),     norm:v=>v.trim().toUpperCase()},
+      {id:`b-damt-${i}`, exp:expD,                   norm:v=>normBedrag(v)},
+      {id:`b-camt-${i}`, exp:expC,                   norm:v=>normBedrag(v)},
+    ];
+    fields.forEach(f=>{
+      const el=document.getElementById(f.id);
+      if(!el)return;
+      const val=f.norm(el.value);
+      const exp=f.exp;
+      // For bedrag columns: empty is correct only when expected is also empty
+      if(val==='' && exp===''){el.classList.remove('correct-f','wrong-f');return;}
+      const ok = val===exp;
+      el.classList.toggle('correct-f', ok);
+      el.classList.toggle('wrong-f', !ok);
+      if(!ok) allOk=false;
+    });
+  });
+  const fb=document.getElementById('b-feedback');
+  fb.className='feedback '+(allOk?'ok':'fail');
+  fb.textContent=allOk?'✓ Alle velden correct ingevuld!':'✗ Controleer de rood gemarkeerde velden.';
+}
+
+function showAnswer(){
+  const b=boekingen[bIdx%boekingen.length];
+  b.accs.forEach((a,i)=>{
+    const set=(id,val)=>{const el=document.getElementById(id);if(el)el.value=val;};
+    set(`b-nr-${i}`,a.nr);
+    set(`b-name-${i}`,a.name);
+    set(`b-type-${i}`,a.type);
+    set(`b-sign-${i}`,a.sign);
+    set(`b-dc-${i}`,a.dc);
+    set(`b-damt-${i}`,a.dc==='D'?a.bedrag:'');
+    set(`b-camt-${i}`,a.dc==='C'?a.bedrag:'');
+    ['nr','name','type','sign','dc'].forEach(f=>{
+      const el=document.getElementById(`b-${f}-${i}`);
+      if(el){el.classList.remove('wrong-f');el.classList.add('correct-f');}
+    });
+    [`b-damt-${i}`,`b-camt-${i}`].forEach(id=>{
+      const el=document.getElementById(id);
+      if(el&&el.value){el.classList.remove('wrong-f');el.classList.add('correct-f');}
+    });
+  });
+  const fb=document.getElementById('b-feedback');
+  fb.className='feedback ok';fb.textContent='Antwoord ingevuld. Bestudeer de boeking goed!';
+}
+
+function nextBoek(){bIdx++;renderBoek();}
+renderBoek();
+
+/* ── GROOTBOEK — dynamische oefengenerator ── */
+
+function normG(v){ return v.trim().replace(/\s/g,'').replace(',','.'); }
+
+// Hulpfuncties voor willekeurige bedragen
+function rnd(min, max, step){ 
+  const steps = Math.floor((max - min) / step);
+  return min + Math.floor(Math.random() * steps) * step;
+}
+function fmt(n){ 
+  // Format as "1 234,00"
+  return n.toLocaleString('nl-BE', {minimumFractionDigits:2, maximumFractionDigits:2}).replace('.','X').replace(',',',').replace('X','.');
+}
+
+// Scenario-templates: elk scenario beschrijft een reeks verrichtingen
+// De getallen worden per oefening willekeurig gegenereerd binnen realistische grenzen
+const scenarioTemplates = [
+  // Scenario A: klant betaalt via bank, machine op krediet, leverancier via kas
+  function(){
+    const v1 = rnd(500, 3000, 25);   // klant betaalt
+    const v2 = rnd(300, 2000, 50);   // machine op krediet
+    const v3 = rnd(200, 1500, 25);   // betaling leverancier via kas
+
+    const bb_gebouwen   = rnd(280000, 380000, 1000);
+    const bb_machines   = rnd(25000,  55000,  500);
+    const bb_meubilair  = rnd(5000,   15000,  250);
+    const bb_rollend    = rnd(30000,  60000,  500);
+    const bb_voorraad   = rnd(20000,  50000,  500);
+    const bb_debiteuren = rnd(25000,  60000,  250);
+    const bb_bank       = rnd(30000,  70000,  500);
+    const bb_kas        = rnd(2000,   8000,   250);
+    const bb_inbreng    = rnd(200000, 350000, 5000);
+    const bb_winst      = rnd(50000,  120000, 1000);
+    const bb_krediet    = rnd(80000,  180000, 2000);
+    const bb_lev        = rnd(40000,  90000,  500);
+
+    return {
+      titel: "Boekjaar 20.. — verrichtingen (1) t/m (3)",
+      intro: "Open de rekeningen op basis van de beginbalans en boek de drie verrichtingen in het grootboek. Vul <strong>alle</strong> bedragen in de invulvakjes in.",
+      verrichtingen: [
+        `(1) Klant betaalt €${fmt(v1)} via bank`,
+        `(2) Tweedehands machine gekocht op krediet €${fmt(v2)}`,
+        `(3) Betaling aan leverancier via kas €${fmt(v3)}`
+      ],
+      rekeningen: [
+        { nr:"22100", name:"Gebouwen",
+          bb_d:fmt(bb_gebouwen), input_d:[], input_c:[],
+          totaal_d:fmt(bb_gebouwen), totaal_c:fmt(bb_gebouwen) },
+        { nr:"23100", name:"Machines",
+          bb_d:fmt(bb_machines), input_d:[{ref:"(2)",amt:fmt(v2)}], input_c:[],
+          totaal_d:fmt(bb_machines+v2), totaal_c:fmt(bb_machines+v2) },
+        { nr:"24000", name:"Meubilair",
+          bb_d:fmt(bb_meubilair), input_d:[], input_c:[],
+          totaal_d:fmt(bb_meubilair), totaal_c:fmt(bb_meubilair) },
+        { nr:"24100", name:"Rollend materieel",
+          bb_d:fmt(bb_rollend), input_d:[], input_c:[],
+          totaal_d:fmt(bb_rollend), totaal_c:fmt(bb_rollend) },
+        { nr:"34000", name:"Voorraad HG",
+          bb_d:fmt(bb_voorraad), input_d:[], input_c:[],
+          totaal_d:fmt(bb_voorraad), totaal_c:fmt(bb_voorraad) },
+        { nr:"40000", name:"Handelsdebiteuren",
+          bb_d:fmt(bb_debiteuren), input_d:[], input_c:[{ref:"(1)",amt:fmt(v1)}],
+          totaal_d:fmt(bb_debiteuren), totaal_c:fmt(bb_debiteuren) },
+        { nr:"55000", name:"Bank",
+          bb_d:fmt(bb_bank), input_d:[{ref:"(1)",amt:fmt(v1)}], input_c:[],
+          totaal_d:fmt(bb_bank+v1), totaal_c:fmt(bb_bank+v1) },
+        { nr:"57000", name:"Kas",
+          bb_d:fmt(bb_kas), input_d:[], input_c:[{ref:"(3)",amt:fmt(v3)}],
+          totaal_d:fmt(bb_kas), totaal_c:fmt(bb_kas) },
+        { nr:"11000", name:"Inbreng",
+          bb_c:fmt(bb_inbreng), input_d:[], input_c:[],
+          totaal_d:fmt(bb_inbreng), totaal_c:fmt(bb_inbreng) },
+        { nr:"14000", name:"Overgedragen winst",
+          bb_c:fmt(bb_winst), input_d:[], input_c:[],
+          totaal_d:fmt(bb_winst), totaal_c:fmt(bb_winst) },
+        { nr:"17300", name:"Schulden aan kred.inst.",
+          bb_c:fmt(bb_krediet), input_d:[], input_c:[],
+          totaal_d:fmt(bb_krediet), totaal_c:fmt(bb_krediet) },
+        { nr:"44000", name:"Leveranciers",
+          bb_c:fmt(bb_lev),
+          input_d:[{ref:"(3)",amt:fmt(v3)}], input_c:[{ref:"(2)",amt:fmt(v2)}],
+          totaal_d:fmt(bb_lev+v2), totaal_c:fmt(bb_lev+v2) },
+      ]
+    };
+  },
+
+  // Scenario B: verkoop contant, aankoop voorraad via bank, huur betaald via kas
+  function(){
+    const v1 = rnd(600, 3500, 50);   // verkoop HG, klant betaalt contant
+    const v2 = rnd(500, 4000, 100);  // aankoop voorraad via bank
+    const v3 = rnd(300, 1800, 50);   // huur betaald via kas
+
+    const bb_gebouwen   = rnd(200000, 400000, 5000);
+    const bb_machines   = rnd(15000,  60000,  500);
+    const bb_meubilair  = rnd(4000,   18000,  250);
+    const bb_rollend    = rnd(20000,  70000,  1000);
+    const bb_voorraad   = rnd(15000,  55000,  500);
+    const bb_bank       = rnd(25000,  80000,  500);
+    const bb_kas        = rnd(1500,   9000,   250);
+    const bb_inbreng    = rnd(150000, 400000, 5000);
+    const bb_winst      = rnd(30000,  100000, 1000);
+    const bb_krediet    = rnd(60000,  200000, 2000);
+    const bb_lev        = rnd(25000,  70000,  500);
+
+    return {
+      titel: "Boekjaar 20.. — verrichtingen (1) t/m (3)",
+      intro: "Open de rekeningen op basis van de beginbalans en boek de drie verrichtingen in het grootboek. Vul <strong>alle</strong> bedragen in de invulvakjes in.",
+      verrichtingen: [
+        `(1) Contante verkoop van handelsgoederen €${fmt(v1)} (klant betaalt meteen in kas)`,
+        `(2) Aankoop handelsgoederen €${fmt(v2)} betaald via bank`,
+        `(3) Betaling huur via kas €${fmt(v3)}`
+      ],
+      rekeningen: [
+        { nr:"22100", name:"Gebouwen",
+          bb_d:fmt(bb_gebouwen), input_d:[], input_c:[],
+          totaal_d:fmt(bb_gebouwen), totaal_c:fmt(bb_gebouwen) },
+        { nr:"23100", name:"Machines",
+          bb_d:fmt(bb_machines), input_d:[], input_c:[],
+          totaal_d:fmt(bb_machines), totaal_c:fmt(bb_machines) },
+        { nr:"24000", name:"Meubilair",
+          bb_d:fmt(bb_meubilair), input_d:[], input_c:[],
+          totaal_d:fmt(bb_meubilair), totaal_c:fmt(bb_meubilair) },
+        { nr:"24100", name:"Rollend materieel",
+          bb_d:fmt(bb_rollend), input_d:[], input_c:[],
+          totaal_d:fmt(bb_rollend), totaal_c:fmt(bb_rollend) },
+        { nr:"34000", name:"Voorraad HG",
+          bb_d:fmt(bb_voorraad), input_d:[{ref:"(2)",amt:fmt(v2)}], input_c:[],
+          totaal_d:fmt(bb_voorraad+v2), totaal_c:fmt(bb_voorraad+v2) },
+        { nr:"55000", name:"Bank",
+          bb_d:fmt(bb_bank), input_d:[], input_c:[{ref:"(2)",amt:fmt(v2)}],
+          totaal_d:fmt(bb_bank), totaal_c:fmt(bb_bank) },
+        { nr:"57000", name:"Kas",
+          bb_d:fmt(bb_kas), input_d:[{ref:"(1)",amt:fmt(v1)}], input_c:[{ref:"(3)",amt:fmt(v3)}],
+          totaal_d:fmt(bb_kas+v1), totaal_c:fmt(bb_kas+v1) },
+        { nr:"61000", name:"Huur en huurlasten",
+          input_d:[{ref:"(3)",amt:fmt(v3)}], input_c:[],
+          totaal_d:fmt(v3), totaal_c:fmt(v3) },
+        { nr:"70000", name:"Omzet",
+          input_d:[], input_c:[{ref:"(1)",amt:fmt(v1)}],
+          totaal_d:fmt(v1), totaal_c:fmt(v1) },
+        { nr:"11000", name:"Inbreng",
+          bb_c:fmt(bb_inbreng), input_d:[], input_c:[],
+          totaal_d:fmt(bb_inbreng), totaal_c:fmt(bb_inbreng) },
+        { nr:"14000", name:"Overgedragen winst",
+          bb_c:fmt(bb_winst), input_d:[], input_c:[],
+          totaal_d:fmt(bb_winst), totaal_c:fmt(bb_winst) },
+        { nr:"17300", name:"Schulden aan kred.inst.",
+          bb_c:fmt(bb_krediet), input_d:[], input_c:[],
+          totaal_d:fmt(bb_krediet), totaal_c:fmt(bb_krediet) },
+        { nr:"44000", name:"Leveranciers",
+          bb_c:fmt(bb_lev), input_d:[], input_c:[],
+          totaal_d:fmt(bb_lev), totaal_c:fmt(bb_lev) },
+      ]
+    };
+  },
+
+  // Scenario C: klant betaalt deels via bank, meubilair op krediet, postzegels via kas
+  function(){
+    const v1 = rnd(400, 2500, 25);   // klant betaalt via bank
+    const v2 = rnd(800, 5000, 100);  // meubilair op krediet
+    const v3 = rnd(50,  500,  10);   // postzegels via kas
+
+    const bb_gebouwen   = rnd(250000, 420000, 5000);
+    const bb_machines   = rnd(20000,  65000,  500);
+    const bb_meubilair  = rnd(6000,   20000,  500);
+    const bb_rollend    = rnd(25000,  65000,  1000);
+    const bb_voorraad   = rnd(18000,  48000,  500);
+    const bb_debiteuren = rnd(20000,  55000,  500);
+    const bb_bank       = rnd(28000,  75000,  500);
+    const bb_kas        = rnd(1000,   7000,   250);
+    const bb_inbreng    = rnd(180000, 380000, 5000);
+    const bb_winst      = rnd(40000,  110000, 1000);
+    const bb_krediet    = rnd(70000,  190000, 2000);
+    const bb_lev        = rnd(30000,  80000,  500);
+
+    return {
+      titel: "Boekjaar 20.. — verrichtingen (1) t/m (3)",
+      intro: "Open de rekeningen op basis van de beginbalans en boek de drie verrichtingen in het grootboek. Vul <strong>alle</strong> bedragen in de invulvakjes in.",
+      verrichtingen: [
+        `(1) Klant betaalt €${fmt(v1)} via bank`,
+        `(2) Aankoop van meubilair op krediet €${fmt(v2)}`,
+        `(3) Aankoop postzegels via kas €${fmt(v3)}`
+      ],
+      rekeningen: [
+        { nr:"22100", name:"Gebouwen",
+          bb_d:fmt(bb_gebouwen), input_d:[], input_c:[],
+          totaal_d:fmt(bb_gebouwen), totaal_c:fmt(bb_gebouwen) },
+        { nr:"23100", name:"Machines",
+          bb_d:fmt(bb_machines), input_d:[], input_c:[],
+          totaal_d:fmt(bb_machines), totaal_c:fmt(bb_machines) },
+        { nr:"24000", name:"Meubilair",
+          bb_d:fmt(bb_meubilair), input_d:[{ref:"(2)",amt:fmt(v2)}], input_c:[],
+          totaal_d:fmt(bb_meubilair+v2), totaal_c:fmt(bb_meubilair+v2) },
+        { nr:"24100", name:"Rollend materieel",
+          bb_d:fmt(bb_rollend), input_d:[], input_c:[],
+          totaal_d:fmt(bb_rollend), totaal_c:fmt(bb_rollend) },
+        { nr:"34000", name:"Voorraad HG",
+          bb_d:fmt(bb_voorraad), input_d:[], input_c:[],
+          totaal_d:fmt(bb_voorraad), totaal_c:fmt(bb_voorraad) },
+        { nr:"40000", name:"Handelsdebiteuren",
+          bb_d:fmt(bb_debiteuren), input_d:[], input_c:[{ref:"(1)",amt:fmt(v1)}],
+          totaal_d:fmt(bb_debiteuren), totaal_c:fmt(bb_debiteuren) },
+        { nr:"55000", name:"Bank",
+          bb_d:fmt(bb_bank), input_d:[{ref:"(1)",amt:fmt(v1)}], input_c:[],
+          totaal_d:fmt(bb_bank+v1), totaal_c:fmt(bb_bank+v1) },
+        { nr:"57000", name:"Kas",
+          bb_d:fmt(bb_kas), input_d:[], input_c:[{ref:"(3)",amt:fmt(v3)}],
+          totaal_d:fmt(bb_kas), totaal_c:fmt(bb_kas) },
+        { nr:"61610", name:"Postzegels en portkosten",
+          input_d:[{ref:"(3)",amt:fmt(v3)}], input_c:[],
+          totaal_d:fmt(v3), totaal_c:fmt(v3) },
+        { nr:"11000", name:"Inbreng",
+          bb_c:fmt(bb_inbreng), input_d:[], input_c:[],
+          totaal_d:fmt(bb_inbreng), totaal_c:fmt(bb_inbreng) },
+        { nr:"14000", name:"Overgedragen winst",
+          bb_c:fmt(bb_winst), input_d:[], input_c:[],
+          totaal_d:fmt(bb_winst), totaal_c:fmt(bb_winst) },
+        { nr:"17300", name:"Schulden aan kred.inst.",
+          bb_c:fmt(bb_krediet), input_d:[], input_c:[],
+          totaal_d:fmt(bb_krediet), totaal_c:fmt(bb_krediet) },
+        { nr:"44000", name:"Leveranciers",
+          bb_c:fmt(bb_lev), input_d:[], input_c:[{ref:"(2)",amt:fmt(v2)}],
+          totaal_d:fmt(bb_lev+v2), totaal_c:fmt(bb_lev+v2) },
+      ]
+    };
+  },
+
+  // Scenario D: lening ontvangen via bank, verkoop op factuur, betaling leverancier via bank
+  function(){
+    const v1 = rnd(5000, 30000, 500);  // lening ontvangen via bank
+    const v2 = rnd(1000, 6000, 100);   // verkoop op factuur
+    const v3 = rnd(500,  4000, 50);    // betaling leverancier via bank
+
+    const bb_gebouwen   = rnd(220000, 400000, 5000);
+    const bb_machines   = rnd(18000,  58000,  500);
+    const bb_meubilair  = rnd(4000,   16000,  250);
+    const bb_rollend    = rnd(22000,  62000,  1000);
+    const bb_voorraad   = rnd(16000,  46000,  500);
+    const bb_debiteuren = rnd(18000,  52000,  500);
+    const bb_bank       = rnd(22000,  65000,  500);
+    const bb_kas        = rnd(1000,   6000,   250);
+    const bb_inbreng    = rnd(160000, 360000, 5000);
+    const bb_winst      = rnd(35000,  105000, 1000);
+    const bb_krediet    = rnd(65000,  185000, 2000);
+    const bb_lev        = rnd(28000,  75000,  500);
+
+    return {
+      titel: "Boekjaar 20.. — verrichtingen (1) t/m (3)",
+      intro: "Open de rekeningen op basis van de beginbalans en boek de drie verrichtingen in het grootboek. Vul <strong>alle</strong> bedragen in de invulvakjes in.",
+      verrichtingen: [
+        `(1) Lening ontvangen van bank €${fmt(v1)} (bijgeschreven op zichtrekening)`,
+        `(2) Verkoop handelsgoederen op factuur €${fmt(v2)} (klant betaalt later)`,
+        `(3) Betaling leverancier €${fmt(v3)} via bank`
+      ],
+      rekeningen: [
+        { nr:"22100", name:"Gebouwen",
+          bb_d:fmt(bb_gebouwen), input_d:[], input_c:[],
+          totaal_d:fmt(bb_gebouwen), totaal_c:fmt(bb_gebouwen) },
+        { nr:"23100", name:"Machines",
+          bb_d:fmt(bb_machines), input_d:[], input_c:[],
+          totaal_d:fmt(bb_machines), totaal_c:fmt(bb_machines) },
+        { nr:"24000", name:"Meubilair",
+          bb_d:fmt(bb_meubilair), input_d:[], input_c:[],
+          totaal_d:fmt(bb_meubilair), totaal_c:fmt(bb_meubilair) },
+        { nr:"24100", name:"Rollend materieel",
+          bb_d:fmt(bb_rollend), input_d:[], input_c:[],
+          totaal_d:fmt(bb_rollend), totaal_c:fmt(bb_rollend) },
+        { nr:"34000", name:"Voorraad HG",
+          bb_d:fmt(bb_voorraad), input_d:[], input_c:[],
+          totaal_d:fmt(bb_voorraad), totaal_c:fmt(bb_voorraad) },
+        { nr:"40000", name:"Handelsdebiteuren",
+          bb_d:fmt(bb_debiteuren), input_d:[{ref:"(2)",amt:fmt(v2)}], input_c:[],
+          totaal_d:fmt(bb_debiteuren+v2), totaal_c:fmt(bb_debiteuren+v2) },
+        { nr:"55000", name:"Bank",
+          bb_d:fmt(bb_bank), input_d:[{ref:"(1)",amt:fmt(v1)}], input_c:[{ref:"(3)",amt:fmt(v3)}],
+          totaal_d:fmt(bb_bank+v1), totaal_c:fmt(bb_bank+v1) },
+        { nr:"57000", name:"Kas",
+          bb_d:fmt(bb_kas), input_d:[], input_c:[],
+          totaal_d:fmt(bb_kas), totaal_c:fmt(bb_kas) },
+        { nr:"70000", name:"Omzet",
+          input_d:[], input_c:[{ref:"(2)",amt:fmt(v2)}],
+          totaal_d:fmt(v2), totaal_c:fmt(v2) },
+        { nr:"11000", name:"Inbreng",
+          bb_c:fmt(bb_inbreng), input_d:[], input_c:[],
+          totaal_d:fmt(bb_inbreng), totaal_c:fmt(bb_inbreng) },
+        { nr:"14000", name:"Overgedragen winst",
+          bb_c:fmt(bb_winst), input_d:[], input_c:[],
+          totaal_d:fmt(bb_winst), totaal_c:fmt(bb_winst) },
+        { nr:"17300", name:"Schulden aan kred.inst.",
+          bb_c:fmt(bb_krediet), input_d:[], input_c:[{ref:"(1)",amt:fmt(v1)}],
+          totaal_d:fmt(bb_krediet+v1), totaal_c:fmt(bb_krediet+v1) },
+        { nr:"44000", name:"Leveranciers",
+          bb_c:fmt(bb_lev), input_d:[{ref:"(3)",amt:fmt(v3)}], input_c:[],
+          totaal_d:fmt(bb_lev), totaal_c:fmt(bb_lev) },
+      ]
+    };
+  },
+];
+
+let currentScenarioIdx = -1;
+let currentOef = null;
+
+function generateNewGroot(){
+  // Kies een ander scenario dan het vorige
+  let idx;
+  do { idx = Math.floor(Math.random() * scenarioTemplates.length); } 
+  while(idx === currentScenarioIdx && scenarioTemplates.length > 1);
+  currentScenarioIdx = idx;
+  currentOef = scenarioTemplates[idx]();
+}
+
+function renderGroot(){
+  generateNewGroot();
+  const oef = currentOef;
+  const container = document.getElementById('groot-container');
+
+  let html = `<div class="gb-intro">
+    <strong>${oef.titel}</strong><br>${oef.intro}
+  </div>`;
+
+  html += `<div class="gb-hint"><strong>Verrichtingen:</strong><br>` +
+    oef.verrichtingen.map(v=>`• ${v}`).join('<br>') + `</div>`;
+
+  html += `<div class="gb-section-title">GROOTBOEK</div>`;
+  html += `<div class="gb-grid">`;
+
+  oef.rekeningen.forEach((r, ri) => {
+    const bbD = r.bb_d || '';
+    const bbC = r.bb_c || '';
+
+    html += `<div class="gb-rekening">
+      <div class="gb-header">
+        <span>D &nbsp; ${r.nr} ${r.name}</span>
+        <span>C</span>
+      </div>
+      <div class="gb-cols">
+        <div class="gb-side">
+          <div class="gb-side-label">Debet</div>`;
+
+    if(bbD){
+      html += `<div class="gb-row">
+        <span class="gb-ref-fixed">(BB)</span>
+        <input class="gb-amt-input gb-input" id="g-bb-d-${ri}" data-exp="${normG(bbD)}" placeholder="0,00">
+      </div>`;
+    }
+    (r.input_d||[]).forEach((e,ei)=>{
+      html+=`<div class="gb-row">
+        <span class="gb-ref-fixed">${e.ref}</span>
+        <input class="gb-amt-input gb-input" id="g-id-${ri}-${ei}" data-exp="${normG(e.amt)}" placeholder="0,00">
+      </div>`;
+    });
+    html+=`<div class="gb-totaal-row">
+      <input class="gb-amt-input gb-input" id="g-td-${ri}" data-exp="${normG(r.totaal_d)}" placeholder="Totaal D" style="font-weight:700;color:var(--wb-green)">
+    </div>`;
+
+    html += `</div><div class="gb-side">
+      <div class="gb-side-label">Credit</div>`;
+
+    if(bbC){
+      html+=`<div class="gb-row">
+        <span class="gb-ref-fixed">(BB)</span>
+        <input class="gb-amt-input gb-input" id="g-bb-c-${ri}" data-exp="${normG(bbC)}" placeholder="0,00">
+      </div>`;
+    }
+    (r.input_c||[]).forEach((e,ei)=>{
+      html+=`<div class="gb-row">
+        <span class="gb-ref-fixed">${e.ref}</span>
+        <input class="gb-amt-input gb-input" id="g-ic-${ri}-${ei}" data-exp="${normG(e.amt)}" placeholder="0,00">
+      </div>`;
+    });
+    html+=`<div class="gb-totaal-row">
+      <input class="gb-amt-input gb-input" id="g-tc-${ri}" data-exp="${normG(r.totaal_c)}" placeholder="Totaal C" style="font-weight:700;color:var(--wb-green)">
+    </div>`;
+
+    html+=`</div></div></div>`;
+  });
+
+  html+=`</div>`;
+
+  html+=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem;margin-top:0.5rem">
+    <button class="btn btn-accent" onclick="checkGroot()">Controleer</button>
+    <button class="btn" onclick="showGroot()">Toon antwoord</button>
+    <button class="btn" style="margin-left:auto;background:var(--surface);border-color:var(--accent3);color:var(--accent3)" onclick="renderGroot()">🔄 Nieuwe oefening</button>
+  </div>
+  <div id="g-feedback"></div>`;
+
+  container.innerHTML = html;
+}
+
+function checkGroot(){
+  const inputs = document.querySelectorAll('#groot-container .gb-input');
+  let allOk = true;
+  inputs.forEach(el => {
+    const val = normG(el.value);
+    const exp = el.dataset.exp;
+    if(val === ''){
+      el.classList.remove('correct-f','wrong-f');
+      el.classList.add('wrong-f');
+      allOk = false;
+      return;
+    }
+    const ok = val === exp;
+    el.classList.toggle('correct-f', ok);
+    el.classList.toggle('wrong-f', !ok);
+    if(!ok) allOk = false;
+  });
+  const fb = document.getElementById('g-feedback');
+  fb.className = 'feedback ' + (allOk ? 'ok' : 'fail');
+  fb.textContent = allOk ? '✓ Alle bedragen correct ingevuld!' : '✗ Controleer de rood gemarkeerde velden.';
+}
+
+function showGroot(){
+  document.querySelectorAll('#groot-container .gb-input').forEach(el=>{
+    const exp = el.dataset.exp;
+    el.value = exp.replace('.',',');
+    el.classList.remove('wrong-f');
+    el.classList.add('correct-f');
+  });
+  const fb = document.getElementById('g-feedback');
+  fb.className='feedback ok';
+  fb.textContent='Antwoord ingevuld. Bestudeer de T-rekeningen goed!';
+}
+
+renderGroot();
+
+/* ── BEGINBALANS INVULOEFENING ── */
+// De leerling ziet de balans met getallen maar moet de termen invullen.
+// type: 'input' = invulvak, 'fixed' = vast gegeven (grijs/cursief), 'sep' = lege rij
+// bold: vet weergeven, ind: inspring 1=1 niveau, sub/totaal: achtergrond
+// De balans is side-by-side: elke rij heeft actief-kant EN passief-kant
+// Rijen die maar één kant hebben: de andere kant is leeg.
+
+const bbRows = [
+  // [actief-label, actief-type, actief-num, actief-bold, actief-ind | passief-label, passief-type, passief-num, passief-bold, passief-ind]
+  // formaat: {al, at, an, ab, ai,  pl, pt, pn, pb, pi, sub, tot}
+  {al:'VASTE ACTIVA',          at:'input', an:'392 450,00', ab:true,  ai:0,  pl:'EIGEN VERMOGEN',           pt:'input', pn:'262 580,00', pb:true,  pi:0, psub:true},
+  {al:'Materiële vaste activa',at:'input', an:'392 450,00', ab:true,  ai:1,  pl:'Inbreng',                  pt:'input', pn:'250 000,00', pb:false, pi:1},
+  {al:'Gebouwen',              at:'fixed', an:'325 000,00', ab:false, ai:2,  pl:'Overgedragen winst/verlies',pt:'input', pn:'12 580,00',  pb:false, pi:1},
+  {al:'Machines',              at:'fixed', an:'25 000,00',  ab:false, ai:2,  pl:'(+) / (-)',                 pt:'fixed', pn:'',           pb:false, pi:1, italic:true},
+  {al:'Meubilair',             at:'fixed', an:'7 325,00',   ab:false, ai:2,  pl:'',                          pt:'none',  pn:'',           pb:false, pi:0},
+  {al:'Rollend materieel',     at:'fixed', an:'35 125,00',  ab:false, ai:2,  pl:'SCHULDEN',                  pt:'input', pn:'230 720,00', pb:true,  pi:0, psub:true},
+  {sep:true},
+  {al:'VLOTTENDE ACTIVA',      at:'input', an:'100 850,00', ab:true,  ai:0,  pl:'Schulden > 1 jaar',         pt:'input', pn:'150 000,00', pb:true,  pi:1},
+  {al:'Voorraden',             at:'input', an:'28 200,00',  ab:true,  ai:1,  pl:'Schulden aan kredietinstellingen', pt:'fixed', pn:'150 000,00', pb:false, pi:2},
+  {al:'Voorraad handelsgoederen',at:'input',an:'28 200,00', ab:false, ai:2,  pl:'Schulden ≤ 1 jaar',         pt:'input', pn:'80 720,00',  pb:true,  pi:1},
+  {al:'Vorderingen',           at:'input', an:'28 750,00',  ab:true,  ai:1,  pl:'Leveranciers',              pt:'fixed', pn:'80 720,00',  pb:false, pi:2},
+  {al:'Handelsdebiteuren',     at:'input', an:'28 750,00',  ab:false, ai:2,  pl:'',                          pt:'none',  pn:'',           pb:false, pi:0},
+  {al:'Liquide middelen',      at:'input', an:'43 900,00',  ab:true,  ai:1,  pl:'',                          pt:'none',  pn:'',           pb:false, pi:0},
+  {al:'Bank',                  at:'fixed', an:'38 750,00',  ab:false, ai:2,  pl:'',                          pt:'none',  pn:'',           pb:false, pi:0},
+  {al:'Kas',                   at:'input', an:'5 150,00',   ab:false, ai:2,  pl:'',                          pt:'none',  pn:'',           pb:false, pi:0},
+  {totaal:true, an:'493 300,00', pn:'493 300,00'},
+];
+
+// alle te kennen termen
+const bbTerms = bbRows.filter(r=>!r.sep&&!r.totaal).flatMap(r=>{
+  const t=[];
+  if(r.at==='input'&&r.al) t.push(r.al);
+  if(r.pt==='input'&&r.pl) t.push(r.pl);
+  return t;
+});
+
+function renderResrek(){
+  const container = document.getElementById('resrek-container');
+  const shuffled = [...bbTerms].sort(()=>Math.random()-0.5);
+
+  let html = `<div class="rr-hint-box">
+    <strong>Opdracht:</strong> De getallen staan al ingevuld. Schrijf de juiste boekhoudkundige term in elk leeg vak.<br>
+    <em>Cursief = gegeven</em> &nbsp;|&nbsp; lege vakjes = zelf invullen uit de woordenbank.
+  </div>
+  <div class="rr-legend">Woordenbank:</div>
+  <div class="term-bank" id="rr-termbank">`;
+  shuffled.forEach((t,i)=>{ html+=`<span class="term-chip" id="chip-${i}">${t}</span>`; });
+  html+=`</div>`;
+
+  // CSS for inline input in label cell
+  const inpStyle = `width:100%;border:none;outline:none;background:transparent;font-family:'Nunito',sans-serif;font-size:0.88rem;color:var(--text);padding:0;min-width:0`;
+
+  html+=`<div class="bal-table-wrap"><table class="bal-table" style="table-layout:fixed">
+    <colgroup><col style="width:auto"><col style="width:118px"><col style="width:auto"><col style="width:118px"></colgroup>
+    <thead><tr>
+      <th style="text-align:left">ACTIEF &nbsp; BALANS MDI 20..‑12‑31</th>
+      <th></th>
+      <th style="text-align:right">PASSIEF</th>
+      <th></th>
+    </tr></thead><tbody>`;
+
+  let inp=0;
+  bbRows.forEach(row=>{
+    if(row.sep){ html+=`<tr class="bsep"><td colspan="4"></td></tr>`; return; }
+    if(row.totaal){
+      html+=`<tr class="btotaal">
+        <td class="blabel bold">TOTAAL</td>
+        <td class="bnum bold">${row.an}</td>
+        <td class="blabel bold">TOTAAL</td>
+        <td class="bnum bold">${row.pn}</td>
+      </tr>`; return;
+    }
+
+    // Actief cel
+    const aInd = row.ai===2?'ind2':row.ai===1?'ind1':'';
+    const aBold = row.ab?'bold':'';
+    let aContent;
+    if(row.at==='input'&&row.al){
+      aContent=`<input class="rr-inp" id="rr-inp-${inp++}" data-exp="${row.al}" placeholder="…" style="${inpStyle}">`;
+    } else if(row.at==='fixed'&&row.al){
+      aContent=`<span style="font-style:italic;color:#555">${row.al}</span>`;
+    } else { aContent=''; }
+
+    // Passief cel
+    const pInd = row.pi===2?'ind2':row.pi===1?'ind1':'';
+    const pBold = row.pb?'bold':'';
+    const pSubBg = row.psub?'border-top:1.5px solid var(--wb-green);background:#e8f5ee':'';
+    let pContent;
+    if(row.pt==='input'&&row.pl){
+      pContent=`<input class="rr-inp" id="rr-inp-${inp++}" data-exp="${row.pl}" placeholder="…" style="${inpStyle}">`;
+    } else if(row.pt==='fixed'&&row.pl){
+      pContent=`<span style="${row.italic?'font-style:italic;':''} color:#555">${row.pl}</span>`;
+    } else { pContent=''; }
+
+    html+=`<tr>
+      <td class="blabel ${aBold} ${aInd}">${aContent}</td>
+      <td class="bnum ${aBold}">${row.an||''}</td>
+      <td class="blabel ${pBold} ${pInd}" style="${pSubBg}">${pContent}</td>
+      <td class="bnum ${pBold}" style="${pSubBg}">${row.pn||''}</td>
+    </tr>`;
+  });
+
+  html+=`</tbody></table></div>
+  <div style="display:flex;gap:0;margin-top:0.5rem;margin-bottom:1.5rem">
+    <div style="flex:1;text-align:center;font-family:'DM Serif Display',serif;font-size:0.95rem;color:var(--accent3);border-top:3px solid var(--accent3);padding-top:6px;margin-right:8px">WERKMIDDELEN</div>
+    <div style="flex:1;text-align:center;font-family:'DM Serif Display',serif;font-size:0.95rem;color:var(--accent3);border-top:3px solid var(--accent3);padding-top:6px;margin-left:8px">FINANCIERINGSBRONNEN</div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1rem">
+    <button class="btn btn-accent" onclick="checkResrek()">Controleer</button>
+    <button class="btn" onclick="showResrek()">Toon antwoord</button>
+    <button class="btn" onclick="resetResrek()">Opnieuw</button>
+  </div>
+  <div id="rr-feedback"></div>`;
+
+  container.innerHTML=html;
+  document.querySelectorAll('#resrek-container .rr-inp').forEach(el=>{
+    el.addEventListener('input',()=>updateChips());
+  });
+}
+
+function normTerm(v){ return v.trim().toLowerCase().replace(/\s+/g,' '); }
+
+function updateChips(){
+  const used=new Set();
+  document.querySelectorAll('#resrek-container .rr-inp').forEach(el=>{
+    const v=normTerm(el.value); if(v) used.add(v);
+  });
+  document.querySelectorAll('.term-chip').forEach(c=>{
+    c.classList.toggle('used', used.has(normTerm(c.textContent)));
+  });
+}
+
+function checkResrek(){
+  const inputs=document.querySelectorAll('#resrek-container .rr-inp');
+  let allOk=true;
+  inputs.forEach(inp=>{
+    const val=normTerm(inp.value), exp=normTerm(inp.dataset.exp);
+    if(!val){ inp.style.background='#f8d7da'; inp.style.color='#721c24'; allOk=false; return; }
+    const ok=val===exp;
+    inp.style.background=ok?'#d4edda':'#f8d7da';
+    inp.style.color=ok?'#155724':'#721c24';
+    inp.style.fontWeight=ok?'700':'400';
+    if(!ok) allOk=false;
+  });
+  updateChips();
+  const fb=document.getElementById('rr-feedback');
+  fb.className='feedback '+(allOk?'ok':'fail');
+  fb.textContent=allOk?'✓ Alle termen correct ingevuld!':'✗ Controleer de rood gemarkeerde velden.';
+}
+
+function showResrek(){
+  document.querySelectorAll('#resrek-container .rr-inp').forEach(inp=>{
+    inp.value=inp.dataset.exp;
+    inp.style.background='#d4edda'; inp.style.color='#155724'; inp.style.fontWeight='700';
+  });
+  updateChips();
+  const fb=document.getElementById('rr-feedback');
+  fb.className='feedback ok'; fb.textContent='Antwoord ingevuld. Leer de termen goed uit het hoofd!';
+}
+
+function resetResrek(){ renderResrek(); }
+
+renderResrek();
+
+/* ── BALANSREKENING OEFENING ── */
+
+function balTab(idx, el){
+  document.querySelectorAll('.bal-step').forEach((s,i)=> s.style.display = i===idx?'block':'none');
+  document.querySelectorAll('.bal-tab').forEach(b=> b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function normB(v){ return v.trim().replace(/\s/g,'').replace(',','.'); }
+
+/* shared check/show helpers */
+function checkBalInputs(scope, feedbackId){
+  const inputs = document.querySelectorAll(`#${scope} .bal-input:not([readonly])`);
+  let allOk=true;
+  inputs.forEach(inp=>{
+    const val=normB(inp.value), exp=inp.dataset.exp;
+    if(!val){inp.classList.add('wrong-f');inp.classList.remove('correct-f');allOk=false;return;}
+    const ok=val===exp;
+    inp.classList.toggle('correct-f',ok); inp.classList.toggle('wrong-f',!ok);
+    if(!ok) allOk=false;
+  });
+  const fb=document.getElementById(feedbackId);
+  fb.className='feedback '+(allOk?'ok':'fail');
+  fb.textContent=allOk?'✓ Alle bedragen correct!':'✗ Controleer de rood gemarkeerde velden.';
+}
+function showBalInputs(scope, feedbackId){
+  document.querySelectorAll(`#${scope} .bal-input:not([readonly])`).forEach(inp=>{
+    inp.value=inp.dataset.exp.replace('.',','); inp.classList.remove('wrong-f'); inp.classList.add('correct-f');
+  });
+  document.getElementById(feedbackId).className='feedback ok';
+  document.getElementById(feedbackId).textContent='Antwoord ingevuld.';
+}
+
+/* side-by-side balance table builder */
+function buildSideBySide(aRows, pRows, pfx){
+  const len=Math.max(aRows.length,pRows.length);
+  let html='';
+  for(let i=0;i<len;i++){
+    const a=aRows[i]||{type:'sep'};
+    const p=pRows[i]||{type:'sep'};
+    if(a.type==='sep'&&p.type==='sep'){html+=`<tr class="bsep"><td colspan="4"></td></tr>`;continue;}
+    const makeCell=(r,side)=>{
+      if(r.type==='sep') return `<td class="blabel"></td><td class="bnum"></td>`;
+      const indClass=r.indent===1?'ind1':r.indent===2?'ind2':'';
+      const boldClass=r.bold?'bold':'';
+      const bgStyle=r.totaal?'border-top:2.5px double var(--wb-green);background:#d0ecdc':r.subtot?'border-top:1.5px solid var(--wb-green);background:#e8f5ee':'';
+      const id=`${pfx}-${side}-${i}`;
+      const numContent=r.type==='input'
+        ?`<input class="bal-input ${boldClass}" id="${id}" data-exp="${normB(r.num||'')}" placeholder="…">`
+        :r.num||'';
+      return `<td class="blabel ${boldClass} ${indClass}" style="${r.italic?'font-style:italic':''}${bgStyle?';'+bgStyle:''}">${r.label||''}</td>
+              <td class="bnum ${boldClass}" style="${bgStyle}">${numContent}</td>`;
+    };
+    html+=`<tr>${makeCell(a,'A')}${makeCell(p,'P')}</tr>`;
+  }
+  return html;
+}
+
+/* ── a: BEGINBALANS 20..-12-31 ── */
+// Cirkels uit de afbeelding: leerling vult in wat genummerd is
+// (1) Schulden > 1 jaar subtotaal, (2) Voorraad handelsgoederen bedrag,
+// (3) Inbreng bedrag, (4) Materiële vaste activa subtotaal,
+// (5) Handelsdebiteuren bedrag, (6) Kas bedrag
+// + VLOTTENDE ACTIVA subtotaal, Voorraden subtotaal, Vorderingen subtotaal,
+//   Liquide middelen subtotaal, Schulden ≤ 1 jaar subtotaal, SCHULDEN subtotaal, TOTALEN
+const balArows = {
+  actief:[
+    {type:'input', label:'VASTE ACTIVA',              bold:true, subtot:true, num:'392 450,00'},
+    {type:'input', label:'Materiële vaste activa',    bold:true, num:'392 450,00'},
+    {type:'fixed', label:'Gebouwen',                  indent:1,  num:'325 000,00'},
+    {type:'fixed', label:'Machines',                  indent:1,  num:'25 000,00'},
+    {type:'fixed', label:'Meubilair',                 indent:1,  num:'7 325,00'},
+    {type:'fixed', label:'Rollend materieel',         indent:1,  num:'35 125,00'},
+    {type:'sep'},
+    {type:'input', label:'VLOTTENDE ACTIVA',          bold:true, subtot:true, num:'100 850,00'},
+    {type:'input', label:'Voorraden',                 bold:true, num:'28 200,00'},
+    {type:'input', label:'Voorraad handelsgoederen',  indent:1,  num:'28 200,00'},
+    {type:'input', label:'Vorderingen',               bold:true, num:'28 750,00'},
+    {type:'input', label:'Handelsdebiteuren',         indent:1,  num:'28 750,00'},
+    {type:'input', label:'Liquide middelen',          bold:true, num:'43 900,00'},
+    {type:'fixed', label:'Bank',                      indent:1,  num:'38 750,00'},
+    {type:'input', label:'Kas',                       indent:1,  num:'5 150,00'},
+    {type:'sep'},
+    {type:'input', label:'TOTAAL', bold:true, totaal:true, num:'493 300,00'},
+  ],
+  passief:[
+    {type:'fixed', label:'EIGEN VERMOGEN',            bold:true, subtot:true, num:'262 580,00'},
+    {type:'input', label:'Inbreng',                   num:'250 000,00'},
+    {type:'fixed', label:'Overgedragen winst/verlies',num:'12 580,00'},
+    {type:'fixed', label:'(+) / (-)',                 italic:true},
+    {type:'sep'},
+    {type:'input', label:'SCHULDEN',                  bold:true, subtot:true, num:'230 720,00'},
+    {type:'input', label:'Schulden > 1 jaar',         bold:true, num:'150 000,00'},
+    {type:'fixed', label:'Schulden aan kredietinstellingen', indent:1, num:'150 000,00'},
+    {type:'input', label:'Schulden ≤ 1 jaar',         bold:true, num:'80 720,00'},
+    {type:'fixed', label:'Leveranciers',              indent:1,  num:'80 720,00'},
+    {type:'sep'},
+    {type:'sep'},
+    {type:'sep'},
+    {type:'input', label:'TOTAAL', bold:true, totaal:true, num:'493 300,00'},
+  ]
+};
+
+function renderBalA(){
+  document.getElementById('bal-a-container').innerHTML=
+    `<div class="rr-hint-box" style="margin-bottom:1rem">
+      Bereken het totaal van de actief- en passiefzijde. Vul de ontbrekende subtotalen en bedragen in.
+    </div>
+    <div class="bal-table-wrap"><table class="bal-table">
+      <thead><tr>
+        <th style="text-align:left;width:50%">ACTIEF &nbsp;&nbsp; BALANS MDI 20..‑12‑31</th>
+        <th style="text-align:right;width:110px"></th>
+        <th style="text-align:left;width:50%">PASSIEF</th>
+        <th style="text-align:right;width:110px"></th>
+      </tr></thead>
+      <tbody>${buildSideBySide(balArows.actief, balArows.passief,'ba')}</tbody>
+    </table></div>`;
+}
+function checkBalA(){ checkBalInputs('bal-a-container','bal-a-feedback'); }
+function showBalA(){ showBalInputs('bal-a-container','bal-a-feedback'); }
+
+/* ── b: REDENEERSCHEMA'S ── */
+const balBBoekingen=[
+  {docnr:'RU/14', q:'(1) Een klant betaalt VF/12 van 1 251,00 euro via de zichtrekening.',
+   accs:[{nr:'55000',name:'Bank',type:'A',sign:'+',dc:'D',bedrag:'1 251,00'},{nr:'40000',name:'Handelsdebiteuren',type:'A',sign:'-',dc:'C',bedrag:'1 251,00'}], totaal:'1 251,00'},
+  {docnr:'AF/125', q:'(2) Er wordt voor 755,00 euro een tweedehands machine gekocht, die pas binnen één maand moet worden betaald.',
+   accs:[{nr:'23100',name:'Machines',type:'A',sign:'+',dc:'D',bedrag:'755,00'},{nr:'44000',name:'Leveranciers',type:'P',sign:'+',dc:'C',bedrag:'755,00'}], totaal:'755,00'},
+  {docnr:'KD/06', q:'(3) Je betaalt VF/14 contant aan de leverancier voor 1 244,00 euro.',
+   accs:[{nr:'44000',name:'Leveranciers',type:'P',sign:'-',dc:'D',bedrag:'1 244,00'},{nr:'57000',name:'Kas',type:'A',sign:'-',dc:'C',bedrag:'1 244,00'}], totaal:'1 244,00'},
+];
+
+function renderBalB(){
+  let html='';
+  balBBoekingen.forEach((b,bi)=>{
+    html+=`<div class="wb-wrap" style="margin-bottom:1.25rem">
+      <div class="wb-docnr">${b.docnr}</div>
+      <div style="padding:8px 12px;font-size:0.88rem;border-bottom:1px solid #d0ddd6">${b.q}</div>
+      <table class="wb-table"><colgroup>
+        <col class="wb-col-nr"><col class="wb-col-rek"><col class="wb-col-apko">
+        <col class="wb-col-pm"><col class="wb-col-dc"><col class="wb-col-bed"><col class="wb-col-bed">
+      </colgroup><thead>
+        <tr><th class="left">Rek.nr.</th><th class="left">Rek.</th>
+          <th>A/P/K/O</th><th>+/−</th><th>D/C</th>
+          <th colspan="2" class="bedrag-header">Bedrag in EUR</th></tr>
+        <tr><th></th><th></th><th></th><th></th><th></th><th>D</th><th>C</th></tr>
+      </thead><tbody>`;
+    b.accs.forEach((a,i)=>{
+      const id=`bb-${bi}-${i}`;
+      html+=`<tr>
+        <td><input class="wb-input mono left" id="${id}-nr" data-exp="${a.nr}" placeholder=""></td>
+        <td><input class="wb-input left" id="${id}-nm" data-exp="${a.name}" placeholder=""></td>
+        <td><input class="wb-input" id="${id}-tp" data-exp="${a.type}" placeholder=""></td>
+        <td><input class="wb-input" id="${id}-sg" data-exp="${a.sign}" placeholder=""></td>
+        <td><input class="wb-input" id="${id}-dc" data-exp="${a.dc}" placeholder=""></td>
+        <td><input class="wb-input mono" id="${id}-da" data-exp="${a.dc==='D'?normB(a.bedrag):''}" placeholder=""></td>
+        <td><input class="wb-input mono" id="${id}-ca" data-exp="${a.dc==='C'?normB(a.bedrag):''}" placeholder=""></td>
+      </tr>`;
+    });
+    html+=`<tr class="wb-totaalrow">
+      <td colspan="5" style="padding:5px 8px;font-size:0.75rem;color:var(--wb-green);font-weight:700;text-align:right">TOTAAL</td>
+      <td class="wb-totaalbedrag">${b.totaal}</td><td class="wb-totaalbedrag">${b.totaal}</td>
+    </tr></tbody></table></div>`;
+  });
+  html+=`<div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-accent" onclick="checkBalB()">Controleer</button>
+    <button class="btn" onclick="showBalB()">Toon antwoord</button>
+  </div><div id="bal-b-feedback" style="margin-top:1rem"></div>`;
+  document.getElementById('bal-b-container').innerHTML=html;
+}
+
+function checkBalB(){
+  const inputs=document.querySelectorAll('#bal-b-container .wb-input');
+  let allOk=true;
+  inputs.forEach(inp=>{
+    const exp=inp.dataset.exp||'';
+    const raw=inp.value.trim();
+    if(exp===''){const ok=raw==='';inp.classList.toggle('wrong-f',!ok);if(!ok)allOk=false;return;}
+    if(!raw){inp.classList.add('wrong-f');inp.classList.remove('correct-f');allOk=false;return;}
+    const isMono=inp.className.includes('mono');
+    const isName=inp.id.endsWith('-nm');
+    let val,expN;
+    if(isMono){val=normB(raw);expN=normB(exp);}
+    else if(isName){val=raw.toLowerCase();expN=exp.toLowerCase();}
+    else{val=raw.trim().toUpperCase().replace('−','-').replace('–','-');expN=exp.toUpperCase();}
+    const ok=val===expN;
+    inp.classList.toggle('correct-f',ok);inp.classList.toggle('wrong-f',!ok);
+    if(!ok)allOk=false;
+  });
+  const fb=document.getElementById('bal-b-feedback');
+  fb.className='feedback '+(allOk?'ok':'fail');
+  fb.textContent=allOk?'✓ Alle redeneerschema\'s correct!':'✗ Controleer de rood gemarkeerde velden.';
+}
+function showBalB(){
+  balBBoekingen.forEach((b,bi)=>{
+    b.accs.forEach((a,i)=>{
+      const id=`bb-${bi}-${i}`;
+      const set=(sfx,val)=>{const el=document.getElementById(id+'-'+sfx);if(el){el.value=val;el.classList.remove('wrong-f');el.classList.add('correct-f');}};
+      set('nr',a.nr);set('nm',a.name);set('tp',a.type);set('sg',a.sign);set('dc',a.dc);
+      set('da',a.dc==='D'?a.bedrag:'');set('ca',a.dc==='C'?a.bedrag:'');
+    });
+  });
+  document.getElementById('bal-b-feedback').className='feedback ok';
+  document.getElementById('bal-b-feedback').textContent='Antwoord ingevuld.';
+}
+
+/* ── c: GROOTBOEK ── */
+const balCRekeningen=[
+  {nr:'22100',name:'Gebouwen',         bb_d:'325 000,00',input_d:[],              input_c:[],                    totaal_d:'325 000,00',totaal_c:'325 000,00'},
+  {nr:'23100',name:'Machines',         bb_d:'32 500,00', input_d:[{ref:'(2)',amt:'755,00'}],   input_c:[],       totaal_d:'33 255,00', totaal_c:'33 255,00'},
+  {nr:'24000',name:'Meubilair',        bb_d:'7 325,00',  input_d:[],              input_c:[],                    totaal_d:'7 325,00',  totaal_c:'7 325,00'},
+  {nr:'24100',name:'Rollend materieel',bb_d:'41 550,00', input_d:[],              input_c:[],                    totaal_d:'41 550,00', totaal_c:'41 550,00'},
+  {nr:'34000',name:'Voorraad HG',      bb_d:'35 470,00', input_d:[],              input_c:[],                    totaal_d:'35 470,00', totaal_c:'35 470,00'},
+  {nr:'40000',name:'Handelsdebiteuren',bb_d:'37 225,00', input_d:[],              input_c:[{ref:'(1)',amt:'1 251,00'}], totaal_d:'37 225,00',totaal_c:'37 225,00'},
+  {nr:'55000',name:'Bank',             bb_d:'45 750,00', input_d:[{ref:'(1)',amt:'1 251,00'}], input_c:[],       totaal_d:'47 001,00', totaal_c:'47 001,00'},
+  {nr:'57000',name:'Kas',              bb_d:'4 250,00',  input_d:[],              input_c:[{ref:'(3)',amt:'1 244,00'}], totaal_d:'4 250,00',totaal_c:'4 250,00'},
+  {nr:'11000',name:'Inbreng',          bb_c:'250 000,00',input_d:[],              input_c:[],                    totaal_d:'250 000,00',totaal_c:'250 000,00'},
+  {nr:'14000',name:'Overgedragen winst',bb_c:'90 517,00',input_d:[],              input_c:[],                    totaal_d:'90 517,00', totaal_c:'90 517,00'},
+  {nr:'17300',name:'Schulden aan kred.',bb_c:'131 406,00',input_d:[],             input_c:[],                    totaal_d:'131 406,00',totaal_c:'131 406,00'},
+  {nr:'44000',name:'Leveranciers',     bb_c:'57 147,00', input_d:[{ref:'(3)',amt:'1 244,00'}], input_c:[{ref:'(2)',amt:'755,00'}], totaal_d:'57 902,00',totaal_c:'57 902,00'},
+];
+
+function renderBalC(){
+  let html=`<div class="gb-hint"><strong>Verrichtingen:</strong><br>• (1) Klant betaalt €1.251,00 via bank &nbsp;·&nbsp; (2) Machine op krediet €755,00 &nbsp;·&nbsp; (3) Betaling leverancier via kas €1.244,00</div><div class="gb-grid">`;
+  balCRekeningen.forEach((r,ri)=>{
+    const bbD=r.bb_d||'',bbC=r.bb_c||'';
+    html+=`<div class="gb-rekening"><div class="gb-header"><span>D &nbsp; ${r.nr} ${r.name}</span><span>C</span></div>
+      <div class="gb-cols"><div class="gb-side"><div class="gb-side-label">Debet</div>`;
+    if(bbD) html+=`<div class="gb-row"><span class="gb-ref-fixed">(BB)</span><input class="gb-amt-input gb-input" id="bc-bbd-${ri}" data-exp="${normB(bbD)}" placeholder="0,00"></div>`;
+    (r.input_d||[]).forEach((e,ei)=>{ html+=`<div class="gb-row"><span class="gb-ref-fixed">${e.ref}</span><input class="gb-amt-input gb-input" id="bc-id-${ri}-${ei}" data-exp="${normB(e.amt)}" placeholder="0,00"></div>`; });
+    html+=`<div class="gb-totaal-row"><input class="gb-amt-input gb-input" id="bc-td-${ri}" data-exp="${normB(r.totaal_d)}" placeholder="Totaal D" style="font-weight:700"></div>
+      </div><div class="gb-side"><div class="gb-side-label">Credit</div>`;
+    if(bbC) html+=`<div class="gb-row"><span class="gb-ref-fixed">(BB)</span><input class="gb-amt-input gb-input" id="bc-bbc-${ri}" data-exp="${normB(bbC)}" placeholder="0,00"></div>`;
+    (r.input_c||[]).forEach((e,ei)=>{ html+=`<div class="gb-row"><span class="gb-ref-fixed">${e.ref}</span><input class="gb-amt-input gb-input" id="bc-ic-${ri}-${ei}" data-exp="${normB(e.amt)}" placeholder="0,00"></div>`; });
+    html+=`<div class="gb-totaal-row"><input class="gb-amt-input gb-input" id="bc-tc-${ri}" data-exp="${normB(r.totaal_c)}" placeholder="Totaal C" style="font-weight:700"></div>
+      </div></div></div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('bal-c-container').innerHTML=html;
+}
+function checkBalC(){
+  const inputs=document.querySelectorAll('#bal-c-container .gb-input');
+  let allOk=true;
+  inputs.forEach(inp=>{
+    const val=normB(inp.value),exp=inp.dataset.exp;
+    if(!val){inp.classList.add('wrong-f');inp.classList.remove('correct-f');allOk=false;return;}
+    const ok=val===exp;inp.classList.toggle('correct-f',ok);inp.classList.toggle('wrong-f',!ok);if(!ok)allOk=false;
+  });
+  const fb=document.getElementById('bal-c-feedback');
+  fb.className='feedback '+(allOk?'ok':'fail');
+  fb.textContent=allOk?'✓ Grootboek volledig correct!':'✗ Controleer de rood gemarkeerde velden.';
+}
+function showBalC(){
+  document.querySelectorAll('#bal-c-container .gb-input').forEach(inp=>{inp.value=inp.dataset.exp.replace('.',',');inp.classList.remove('wrong-f');inp.classList.add('correct-f');});
+  document.getElementById('bal-c-feedback').className='feedback ok';
+  document.getElementById('bal-c-feedback').textContent='Antwoord ingevuld.';
+}
+
+/* ── d: NIEUWE BALANS 20..-01-30 ── */
+const balDrows={
+  actief:[
+    {type:'input', label:'VASTE ACTIVA',              bold:true, subtot:true, num:'407 130,00'},
+    {type:'fixed', label:'Materiële vaste activa',    bold:true, num:'407 130,00'},
+    {type:'fixed', label:'Gebouwen',                  indent:1,  num:'325 000,00'},
+    {type:'input', label:'Machines',                  indent:1,  num:'33 255,00'},
+    {type:'fixed', label:'Meubilair',                 indent:1,  num:'7 325,00'},
+    {type:'fixed', label:'Rollend materieel',         indent:1,  num:'41 550,00'},
+    {type:'sep'},
+    {type:'input', label:'VLOTTENDE ACTIVA',          bold:true, subtot:true, num:'121 451,00'},
+    {type:'input', label:'Voorraden',                 bold:true, num:'35 470,00'},
+    {type:'fixed', label:'Voorraad handelsgoederen',  indent:1,  num:'35 470,00'},
+    {type:'input', label:'Vorderingen',               bold:true, num:'35 974,00'},
+    {type:'input', label:'Handelsdebiteuren',         indent:1,  num:'35 974,00'},
+    {type:'input', label:'Liquide middelen',          bold:true, num:'50 007,00'},
+    {type:'input', label:'Bank',                      indent:1,  num:'47 001,00'},
+    {type:'input', label:'Kas',                       indent:1,  num:'3 006,00'},
+    {type:'sep'},
+    {type:'input', label:'TOTAAL', bold:true, totaal:true, num:'528 581,00'},
+  ],
+  passief:[
+    {type:'fixed', label:'EIGEN VERMOGEN',            bold:true, subtot:true, num:'340 517,00'},
+    {type:'fixed', label:'Inbreng',                   num:'250 000,00'},
+    {type:'fixed', label:'Overgedragen winst/verlies',num:'90 517,00'},
+    {type:'fixed', label:'(+) / (-)',                 italic:true},
+    {type:'sep'},
+    {type:'input', label:'SCHULDEN',                  bold:true, subtot:true, num:'188 064,00'},
+    {type:'fixed', label:'Schulden > 1 jaar',         bold:true, num:'131 406,00'},
+    {type:'fixed', label:'Schulden aan kredietinstellingen', indent:1, num:'131 406,00'},
+    {type:'input', label:'Schulden ≤ 1 jaar',         bold:true, num:'56 658,00'},
+    {type:'input', label:'Leveranciers',              indent:1,  num:'56 658,00'},
+    {type:'sep'},
+    {type:'sep'},
+    {type:'sep'},
+    {type:'input', label:'TOTAAL', bold:true, totaal:true, num:'528 581,00'},
+  ]
+};
+
+function renderBalD(){
+  document.getElementById('bal-d-container').innerHTML=
+    `<div class="bal-table-wrap"><table class="bal-table">
+      <thead><tr>
+        <th style="text-align:left;width:50%">ACTIEF &nbsp;&nbsp; BALANS MDI 20..‑01‑30</th>
+        <th style="text-align:right;width:110px"></th>
+        <th style="text-align:left;width:50%">PASSIEF</th>
+        <th style="text-align:right;width:110px"></th>
+      </tr></thead>
+      <tbody>${buildSideBySide(balDrows.actief,balDrows.passief,'bd')}</tbody>
+    </table></div>`;
+}
+function checkBalD(){ checkBalInputs('bal-d-container','bal-d-feedback'); }
+function showBalD(){ showBalInputs('bal-d-container','bal-d-feedback'); }
+
+renderBalA(); renderBalB(); renderBalC(); renderBalD();
+
+/* ── NAV ── */
+function show(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>
